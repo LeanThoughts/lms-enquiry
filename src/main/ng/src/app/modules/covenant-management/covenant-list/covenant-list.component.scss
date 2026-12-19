@@ -1,0 +1,135 @@
+// Covenants Management list page (cm-* classes come from collateral-management.scss)
+.cv-layout {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.cv-table {
+    flex: 1 1 0;
+    min-width: 0;
+    background: var(--sapList_Background, #fff);
+    border: 1px solid var(--sapList_BorderColor, #e5e5e5);
+    border-radius: 0.25rem;
+    overflow: hidden;
+
+    &__toolbar {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--sapList_BorderColor, #e5e5e5);
+        min-height: 2.75rem;
+        box-sizing: border-box;
+    }
+
+    &__title {
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    table {
+        width: 100%;
+    }
+
+    tbody tr {
+        cursor: pointer;
+    }
+
+    tr.is-selected td {
+        background: var(--sapList_SelectionBackgroundColor, #e5f0fa);
+    }
+
+    tr.is-selected td:first-child {
+        box-shadow: inset 0.1875rem 0 0 var(--sapSelectedColor, #0a6ed1);
+    }
+
+    tbody tr:focus-visible {
+        outline: 0.125rem solid var(--sapContent_FocusColor, #0854a0);
+        outline-offset: -0.125rem;
+    }
+}
+
+.cv-panel {
+    flex: 0 0 27rem;
+    max-width: 42%;
+}
+
+/* wide panel: the form gets two thirds, the list keeps a narrow column (or none when empty) */
+.cv-layout--wide-panel {
+    .cv-panel {
+        flex: 1 1 60%;
+        max-width: none;
+    }
+
+    .cv-table {
+        flex: 0 1 24rem;
+    }
+
+    .cv-table:has(.cm-empty) {
+        display: none;
+    }
+}
+
+@media (max-width: 64rem) {
+    .cv-layout {
+        flex-direction: column;
+    }
+
+    .cv-panel {
+        flex: 1 1 auto;
+        max-width: none;
+        width: 100%;
+    }
+}
+
+.cv-col-check {
+    width: 2rem;
+
+    input {
+        accent-color: var(--sapSelectedColor, #0a6ed1);
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+    }
+}
+
+.cv-col-open {
+    width: 2rem;
+    text-align: right;
+    color: var(--sapButton_TextColor, #0854a0);
+}
+
+.cv-total td {
+    background: var(--sapList_HeaderBackground, #fafafa);
+}
+
+.cv-muted {
+    font-size: 0.8125rem;
+    color: var(--sapContent_LabelColor, #6a6d70);
+}
+
+.cv-kpi-sub {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--sapContent_LabelColor, #6a6d70);
+    margin-left: 0.25rem;
+}
+
+.cv-negative {
+    color: var(--sapNegativeColor, #bb0000);
+}
+
+.cv-empty-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+.cm-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}

@@ -1,119 +1,49 @@
-<fd-panel class="lc-filters" [(expanded)]="expanded" expandId="lc-filters-expand" expandAriaLabel="Expand to see search parameters"
-    expandAriaLabelledBy="lc-filters-title">
-    <h3 fd-panel-title id="lc-filters-title">Search Parameters</h3>
-    <div fd-panel-content ariaLabel="Search parameters">
-        <form [formGroup]="loanContractSearchForm" (ngSubmit)="searchLoanContracts()">
-            <div class="lc-filters__grid">
-                <div fd-form-item>
-                    <label fd-form-label for="functionalStatus">Functional Status</label>
-                    <fd-select id="functionalStatus" formControlName="functionalStatus" placeholder="Any">
-                        <li fd-option [value]="null">Any</li>
-                        @for (option of functionalStatuses; track option.code) {
-                            <li fd-option [value]="option.code">{{ option.value }}</li>
-                        }
-                    </fd-select>
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="technicalStatus">Project Status</label>
-                    <fd-select id="technicalStatus" formControlName="technicalStatus" placeholder="Any">
-                        <li fd-option [value]="null">Any</li>
-                        @for (option of technicalStatuses; track option.code) {
-                            <li fd-option [value]="option.code">{{ option.description }}</li>
-                        }
-                    </fd-select>
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="partyName">Project Name</label>
-                    <input fd-form-control id="partyName" formControlName="partyName" type="text" />
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="state">Project Location (State)</label>
-                    <fd-select id="state" formControlName="projectLocationState" placeholder="Any">
-                        <li fd-option [value]="null">Any</li>
-                        @for (option of states; track option.code) {
-                            <li fd-option [value]="option.code">{{ option.value }}</li>
-                        }
-                    </fd-select>
-                </div>
+<!-- Filter bar: the three most used filters inline, the rest behind "Adapt Filters" -->
+<section class="lc-card lc-card--filters" aria-label="Search">
+<form class="lc-bar" [formGroup]="barForm" (ngSubmit)="searchLoanContracts()" novalidate aria-label="Search loan contracts">
+    <fd-icon glyph="search" class="lc-bar__icon" aria-hidden="true"></fd-icon>
+    <input fd-form-control id="lc-search" class="lc-bar__search" formControlName="query" type="search"
+        placeholder="Project name or enquiry number" aria-label="Project name or enquiry number" />
+    <input fd-form-control id="lc-loanNumber" class="lc-bar__loan" formControlName="loanNumber" type="text" inputmode="numeric"
+        placeholder="Loan number" aria-label="Loan number" />
+    <fd-select id="lc-functionalStatus" class="lc-bar__select" formControlName="functionalStatus" placeholder="Status: Any"
+        aria-label="Functional status">
+        <li fd-option [value]="null">Status: Any</li>
+        @for (option of functionalStatuses; track option.code) {
+            <li fd-option [value]="option.code">{{ option.value }}</li>
+        }
+    </fd-select>
+    <fd-select id="lc-state" class="lc-bar__select" formControlName="projectLocationState" placeholder="State: Any" aria-label="State">
+        <li fd-option [value]="null">State: Any</li>
+        @for (option of states; track option.code) {
+            <li fd-option [value]="option.code">{{ option.value }}</li>
+        }
+    </fd-select>
+    <button fd-button type="submit" fdType="emphasized" glyph="search" label="Search"></button>
+    <button fd-button type="button" fdType="transparent" glyph="filter" [label]="adaptFiltersLabel" (click)="adaptFilters()"></button>
+</form>
 
-                <div fd-form-item>
-                    <label fd-form-label for="loanClass">Loan Class</label>
-                    <fd-select id="loanClass" formControlName="loanClass" placeholder="Any">
-                        <li fd-option [value]="null">Any</li>
-                        @for (option of loanClasses; track option.code) {
-                            <li fd-option [value]="option.code">{{ option.value }}</li>
-                        }
-                    </fd-select>
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="projectType">Project Type</label>
-                    <fd-select id="projectType" formControlName="projectType" placeholder="Any">
-                        <li fd-option [value]="null">Any</li>
-                        @for (option of projectTypes; track option.code) {
-                            <li fd-option [value]="option.code">{{ option.value }}</li>
-                        }
-                    </fd-select>
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="financingType">Financing Type</label>
-                    <fd-select id="financingType" formControlName="financingType" placeholder="Any">
-                        <li fd-option [value]="null">Any</li>
-                        @for (option of financingTypes; track option.code) {
-                            <li fd-option [value]="option.code">{{ option.value }}</li>
-                        }
-                    </fd-select>
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="assistanceType">Assistance Type</label>
-                    <fd-select id="assistanceType" formControlName="assistanceType" placeholder="Any">
-                        <li fd-option [value]="null">Any</li>
-                        @for (option of assistanceTypes; track option.code) {
-                            <li fd-option [value]="option.code">{{ option.value }}</li>
-                        }
-                    </fd-select>
-                </div>
-
-                <div fd-form-item>
-                    <label fd-form-label for="borrowerCodeFrom">Borrower Code From</label>
-                    <input fd-form-control id="borrowerCodeFrom" formControlName="borrowerCodeFrom" type="text" />
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="borrowerCodeTo">Borrower Code To</label>
-                    <input fd-form-control id="borrowerCodeTo" formControlName="borrowerCodeTo" type="text" />
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="loanNumberFrom">Loan Number From</label>
-                    <input fd-form-control id="loanNumberFrom" formControlName="loanNumberFrom" type="text" />
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="loanNumberTo">Loan Number To</label>
-                    <input fd-form-control id="loanNumberTo" formControlName="loanNumberTo" type="text" />
-                </div>
-
-                <div fd-form-item>
-                    <label fd-form-label for="enquiryNumber">Enquiry Number</label>
-                    <input fd-form-control id="enquiryNumber" formControlName="enquiryNumber" type="text" />
-                </div>
-                <div fd-form-item>
-                    <label fd-form-label for="enquiryDate">Enquiry Date From</label>
-                    <fd-date-picker type="single" inputId="enquiryDate" formControlName="enquiryDate" [allowNull]="false" 
-                        [useValidation]="true">
-                    </fd-date-picker>
-                </div>
-            </div>
-
-            <div class="lc-filters__actions">
-                <button fd-button type="submit" fdType="emphasized" glyph="search" label="Search"></button>
-                <button fd-button type="button" fdType="transparent" label="Clear" (click)="clearSearch()"></button>
-            </div>
-        </form>
+@if (activeFilters.length > 0) {
+    <div class="lc-tokens" aria-label="Active filters">
+        @for (token of activeFilters; track token.key) {
+            <span class="lc-token">
+                {{ token.label }}
+                <button type="button" class="lc-token__remove" [attr.aria-label]="'Remove filter ' + token.label"
+                    (click)="removeFilter(token.key)">
+                    <fd-icon glyph="decline" aria-hidden="true"></fd-icon>
+                </button>
+            </span>
+        }
+        <button fd-button type="button" fdType="transparent" fdCompact label="Clear all" (click)="clearSearch()"></button>
     </div>
-</fd-panel>
+}
+</section>
 
 @if (enquiries.length > 0) {
-    <div class="lc-results">
-        <div class="lc-results__summary">
-            <span class="lc-results__count">&nbsp;{{ totalItems }}</span> loan contract{{ totalItems === 1 ? '' : 's' }} found
+    <div class="lc-results lc-card">
+        <div class="lc-results__toolbar">
+            <span class="lc-results__summary">{{ totalItems }} loan contract{{ totalItems === 1 ? '' : 's' }} found</span>
+            <span class="lc-results__hint"><fd-icon glyph="hint" aria-hidden="true"></fd-icon> Select a row to see the loan and its stages</span>
         </div>
 
         <div class="lc-results__table">
@@ -129,14 +59,19 @@
                                 </button>
                             </th>
                         }
+                        <th fd-table-cell class="lc-results__open"><span class="lc-sr-only">Open</span></th>
                     </tr>
                 </thead>
                 <tbody fd-table-body>
                     @for (enquiry of dataSource; track enquiry.loanApplication.enquiryNo.id) {
                         <tr fd-table-row
                             [hoverable]="true"
+                            [activable]="true"
                             [active]="selectedEnquiry.isSelected(enquiry.loanApplication.enquiryNo.id)"
+                            [class.is-selected]="selectedEnquiry.isSelected(enquiry.loanApplication.enquiryNo.id)"
+                            tabindex="0"
                             (click)="onSelectEnquiry(enquiry)"
+                            (keydown.enter)="onSelectEnquiry(enquiry)"
                         >
                             <td fd-table-cell>
                                 <div class="lc-cell">
@@ -145,33 +80,27 @@
                                 </div>
                             </td>
                             <td fd-table-cell>
-                                <span class="lc-stage lc-stage--{{ enquiry.loanApplication.functionalStatus }}">
-                                    {{ enquiry.loanApplication.functionalStatusDescription || '--' }}
-                                </span>
-                            </td>
-                            <td fd-table-cell>
-                                <div class="lc-borrower">
-                                    <span class="lc-borrower__avatar">
-                                        {{ getInitials(enquiry.partner?.partyName1) }}
-                                    </span>
-                                    <div class="lc-cell">
-                                        <span class="lc-cell__primary">{{ enquiry.partner?.partyName1 || '--' }}</span>
-                                        <span class="lc-cell__secondary">BP {{ enquiry.loanApplication.busPartnerNumber || '--' }}</span>
-                                    </div>
+                                <div class="lc-cell">
+                                    <span class="lc-cell__primary">{{ enquiry.partner?.partyName1 || '–' }}</span>
+                                    <span class="lc-cell__secondary">BP {{ enquiry.loanApplication.busPartnerNumber || '–' }}</span>
                                 </div>
                             </td>
                             <td fd-table-cell>
                                 <div class="lc-cell lc-cell--wide">
-                                    <span class="lc-cell__primary">{{ enquiry.loanApplication.projectName || '--' }}</span>
-                                    <span class="lc-cell__secondary">{{ enquiry.loanApplication.projectLocationState || '--' }}</span>
+                                    <span class="lc-cell__primary">{{ enquiry.loanApplication.projectName || '–' }}</span>
+                                    <span class="lc-cell__secondary">{{ enquiry.loanApplication.projectLocationState || '–' }}</span>
                                 </div>
                             </td>
-                            <td fd-table-cell class="lc-results__contract">{{ enquiry.loanApplication.loanContractId || '--' }}</td>
-                            <td fd-table-cell>{{ getProjectTypeDescription(enquiry.loanApplication.projectType) || '--' }}</td>
-                            <td fd-table-cell>{{ getLoanClassDescription(enquiry.loanApplication.loanClass) || '--' }}</td>
-                            <td fd-table-cell>{{ getProjectCapacity(enquiry) || '--' }}</td>
-                            <td fd-table-cell>{{ getAssistanceTypeDescription(enquiry.loanApplication.assistanceType) || '--' }}</td>
-                            <td fd-table-cell class="lc-results__amount">{{ enquiry.loanApplication.projectCost ?? '--' }}</td>
+                            <td fd-table-cell class="lc-results__contract">{{ enquiry.loanApplication.loanContractId || '–' }}</td>
+                            <td fd-table-cell class="lc-results__status">
+                                <span fd-object-status status="informative" [inverted]="true"
+                                    [label]="(enquiry.loanApplication.functionalStatusDescription || '–').replace(' Stage', '')"></span>
+                            </td>
+                            <td fd-table-cell class="lc-results__amount">{{ getProjectCapacity(enquiry) || '–' }}</td>
+                            <td fd-table-cell class="lc-results__amount">{{ projectCost(enquiry) }}</td>
+                            <td fd-table-cell class="lc-results__open">
+                                <fd-icon glyph="slim-arrow-right" aria-hidden="true"></fd-icon>
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -193,9 +122,15 @@
     </div>
 }
 @else {
-    <div class="lc-empty">
+    <div class="lc-empty lc-card">
         <fd-icon glyph="loan" class="lc-empty__icon"></fd-icon>
-        <h3 class="lc-empty__title">No loan contracts to show</h3>
-        <p class="lc-empty__text">Enter at least one search parameter above and select Search.</p>
+        <h3 class="lc-empty__title">{{ searched ? 'No loan contracts match these filters' : 'Find a loan contract' }}</h3>
+        <p class="lc-empty__text">
+            {{ searched ? 'Change or remove a filter and search again.'
+                        : 'Type a project name or enquiry number, or set a filter, and select Search.' }}
+        </p>
+        @if (searched) {
+            <button fd-button type="button" fdType="standard" label="Clear filters" (click)="clearSearch()"></button>
+        }
     </div>
 }

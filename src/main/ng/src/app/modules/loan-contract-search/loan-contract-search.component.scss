@@ -1,0 +1,72 @@
+.lcs {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+
+    &__list {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    &__detail {
+        flex: 0 0 26rem;
+        max-width: 40%;
+    }
+
+    @media (max-width: 64rem) {
+        flex-direction: column;
+
+        &__detail {
+            flex: 1 1 auto;
+            max-width: none;
+            width: 100%;
+        }
+    }
+}
+
+.lcs__legend {
+    display: inline-flex;
+    gap: 0.5rem;
+    margin-left: 0.5rem;
+    font-size: 0.6875rem;
+    color: var(--sapContent_LabelColor, #6a6d70);
+    white-space: nowrap;
+}
+
+.lcs__legend-item::before {
+    content: '';
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.25rem;
+    border-radius: 50%;
+    background: var(--sapButton_Lite_TextColor, #6a6d70);
+}
+
+.lcs__legend-item--done::before {
+    background: var(--sapPositiveColor, #107e3e);
+}
+
+.lcs__legend-item--current::before {
+    background: var(--sapButton_Emphasized_Background, #0a6ed1);
+}
+
+:host ::ng-deep .fd-dynamic-page__title {
+    font-size: 1.5rem;
+}
+
+:host ::ng-deep .fd-dynamic-page__subtitle {
+    color: var(--sapContent_LabelColor, #6a6d70);
+}
+
+:host ::ng-deep fd-dynamic-page-global-actions .fd-button--compact {
+    margin-left: 0.125rem;
+}
+
+:host ::ng-deep fd-dynamic-page-global-actions .fd-button--positive {
+    background: var(--sapPositiveBackground, #f1fdf6);
+}
+
+:host ::ng-deep fd-dynamic-page-global-actions .fd-button--emphasized {
+    box-shadow: 0 0 0 0.1875rem rgba(10, 110, 209, 0.15);
+}

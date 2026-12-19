@@ -857,6 +857,10 @@ public class LoanApplicationContoller {
         if (resource.getProjectLocationState() != null)
             loanApplications = loanApplications.stream().filter( loanApplication -> loanApplication.getProjectLocationState() != null &&  loanApplication.getProjectLocationState().equals(resource.getProjectLocationState())).collect(Collectors.toList());
 
+        if (resource.getProductCode() != null && !resource.getProductCode().trim().isEmpty())
+            loanApplications = loanApplications.stream().filter(loanApplication -> loanApplication.getProductCode() != null
+                    && loanApplication.getProductCode().trim().equals(resource.getProductCode().trim())).collect(Collectors.toList());
+
         if (resource.getProjectType() != null)
             loanApplications = loanApplications.stream().filter(loanApplication -> loanApplication.getProjectType() != null && loanApplication.getProjectType().equals(resource.getProjectType())).collect(Collectors.toList());
 

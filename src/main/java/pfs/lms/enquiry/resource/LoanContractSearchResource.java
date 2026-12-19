@@ -23,4 +23,5 @@ public class LoanContractSearchResource {
     private String enquiryNumber;
     private LocalDate enquiryDate;
     private Integer functionalStatus;
+    private String productCode;
 }

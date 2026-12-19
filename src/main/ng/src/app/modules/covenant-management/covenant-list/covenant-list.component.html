@@ -1,0 +1,206 @@
+<fd-dynamic-page size="large" [autoResponsive]="true">
+    <fd-dynamic-page-header headingLevel="2"
+        [title]="loanLabel ? 'Covenants of Loan ' + loanLabel : 'Covenants'"
+        [subtitle]="subtitle" [style.margin-top.rem]="1">
+        <fd-dynamic-page-global-actions>
+            <fd-toolbar fdType="transparent" [clearBorder]="true">
+                <button fd-button fdType="transparent" glyph="refresh" label="Refresh" [disabled]="!!waitMessage" (click)="load()"></button>
+                @if (access.canWrite) {
+                    <button fd-button fdType="standard" glyph="paper-plane" label="Send for Approval"
+                        [disabled]="!page?.header?.exists || inApproval || !!waitMessage"
+                        [title]="inApproval ? 'Already waiting for approval' : 'Send the covenants for approval'"
+                        (click)="sendForApproval()"></button>
+                }
+                @if (canChange) {
+                    <button fd-button fdType="transparent" glyph="delete" label="Delete"
+                        [disabled]="checked.size === 0 || !!waitMessage"
+                        [title]="checked.size ? 'Delete the ' + checked.size + ' selected covenant(s)' : 'Tick covenants to delete'"
+                        (click)="deleteChecked()"></button>
+                    <button fd-button fdType="standard" glyph="add-document" label="Add from Master List" [disabled]="!!waitMessage"
+                        (click)="addFromMasterList()"></button>
+                    <button fd-button fdType="emphasized" glyph="add" label="Create" [disabled]="!!waitMessage" (click)="create()"></button>
+                }
+                <fd-toolbar-separator></fd-toolbar-separator>
+                <button fd-button fdType="transparent" glyph="decline" aria-label="Back to loan contracts" title="Back to loan contracts"
+                    (click)="back()"></button>
+            </fd-toolbar>
+        </fd-dynamic-page-global-actions>
+    </fd-dynamic-page-header>
+
+    <fd-dynamic-page-content cdkScrollable>
+        @if (page) {
+            <div class="cm-facts">
+                <div class="cm-fact">
+                    <span class="cm-fact__label">Loan Contract</span>
+                    <span class="cm-fact__value cm-fact__value--strong">{{ loanLabel || '–' }}</span>
+                </div>
+                @if (page.loan) {
+                    <div class="cm-fact">
+                        <span class="cm-fact__label">Borrower</span>
+                        <span class="cm-fact__value">{{ page.loan.borrowerName || '–' }} · BP {{ page.loan.borrowerNumber || '–' }}</span>
+                    </div>
+                }
+                <div class="cm-fact">
+                    <span class="cm-fact__label">Covenant Workflow Status</span>
+                    <span class="cm-fact__value">
+                        @if (page.header.exists) {
+                            <span fd-object-status [status]="workflowState(page.header.workflowStatus)"
+                                [label]="page.header.workflowStatusDesc || '–'"></span>
+                            @if (page.header.wfApproverName && page.header.workflowStatus === '2') {
+                                <span class="cv-muted">{{ page.header.wfApproverName }} · {{ formatDate(page.header.wfApprovedAt) }}</span>
+                            }
+                        } @else {
+                            No covenants yet
+                        }
+                    </span>
+                </div>
+                <div class="cm-fact">
+                    <span class="cm-fact__label">Covenants</span>
+                    <span class="cm-fact__value cm-fact__value--kpi">{{ items.length }}
+                        @if (items.length) {
+                            <span class="cv-kpi-sub">{{ financialCount }} financial · {{ items.length - financialCount }} other</span>
+                        }
+                    </span>
+                </div>
+                <div class="cm-fact">
+                    <span class="cm-fact__label">Max. Penal Charge</span>
+                    <span class="cm-fact__value cm-fact__value--kpi">{{ page.header.maxPenalChgPct ? (page.header.maxPenalChgPct | number:'1.2-2') + ' %' : '–' }}</span>
+                </div>
+                <div class="cm-fact">
+                    <span class="cm-fact__label">Penal if all breached</span>
+                    <span class="cm-fact__value cm-fact__value--kpi"
+                        [class.cm-fact__value--positive]="penalWithinCap === true"
+                        [class.cv-negative]="penalWithinCap === false">{{ page.penalChgPctTotal | number:'1.2-2' }} %
+                        @if (penalWithinCap === false) { <span class="cv-kpi-sub">over the cap</span> }
+                    </span>
+                </div>
+                <div class="cm-fact">
+                    <span class="cm-fact__label">Next Invocation</span>
+                    <span class="cm-fact__value cm-fact__value--kpi">
+                        @if (nextInvocation; as next) {
+                            {{ formatDate(next.nextMonitoringDate) }} <span class="cv-kpi-sub">#{{ next.serialNo }} {{ next.covTypeDesc }}</span>
+                        } @else { – }
+                    </span>
+                </div>
+                <div class="cm-fact">
+                    <span class="cm-fact__label">Your Access</span>
+                    <span class="cm-fact__value">
+                        <fd-icon [glyph]="access.canWrite ? 'edit' : 'display'" aria-hidden="true"></fd-icon>
+                        {{ access.canWrite ? 'Create, change and delete' : 'Display only' }}
+                    </span>
+                </div>
+            </div>
+        }
+
+        @if (inApproval) {
+            <fd-message-strip type="information" [dismissible]="false" class="cm-strip">
+                The covenants are waiting for approval
+                @if (page?.header?.wfInitiatorName) { (sent by {{ page?.header?.wfInitiatorName }} on {{ formatDate(page?.header?.wfInitiatedAt) }}) }.
+                Covenants cannot be created, changed or deleted until the approver approves or rejects them.
+            </fd-message-strip>
+        } @else if (rejected) {
+            <fd-message-strip type="error" [dismissible]="false" class="cm-strip">
+                The covenants were rejected by {{ page?.header?.wfApproverName || 'the approver' }} on {{ formatDate(page?.header?.wfApprovedAt) }}.
+                Correct them and send them for approval again.
+            </fd-message-strip>
+        }
+        @if (errorMessage) {
+            <fd-message-strip type="error" [dismissible]="true" (onDismiss)="errorMessage = ''" class="cm-strip">{{ errorMessage }}</fd-message-strip>
+        }
+
+        @if (waitMessage && !page) {
+            <div class="cm-wait" role="status" aria-live="polite">
+                <fd-icon glyph="lateness" class="cm-hourglass" aria-hidden="true"></fd-icon>
+                <span class="cm-wait__text">{{ waitMessage }}</span>
+            </div>
+        } @else if (loadFailed) {
+            <div class="cm-empty">
+                <fd-icon glyph="message-error" class="cm-empty__icon"></fd-icon>
+                <h3 class="cm-empty__title">The covenants could not be read from SAP</h3>
+                <button fd-button fdType="emphasized" glyph="refresh" label="Try again" (click)="load()"></button>
+            </div>
+        } @else if (page) {
+            <div class="cv-layout" [class.cv-layout--with-panel]="!!selected" [class.cv-layout--wide-panel]="panelWide">
+                <section class="cv-table" aria-label="Covenants of the loan">
+                    @if (items.length === 0) {
+                        <div class="cm-empty">
+                            <fd-icon glyph="compare" class="cm-empty__icon"></fd-icon>
+                            <h3 class="cm-empty__title">No covenants for loan {{ loanLabel }} yet</h3>
+                            <p class="cm-empty__text">Pick the covenant types from the SAP master list, then maintain the values and the validity of each covenant.</p>
+                            @if (canChange) {
+                                <div class="cv-empty-actions">
+                                    <button fd-button fdType="emphasized" glyph="add-document" label="Add from Master List" (click)="addFromMasterList()"></button>
+                                    <button fd-button fdType="standard" glyph="add" label="Create" (click)="create()"></button>
+                                </div>
+                            }
+                        </div>
+                    } @else {
+                        <div class="cv-table__toolbar">
+                            <span class="cv-table__title">Covenants</span><span class="cv-muted">({{ items.length }})</span>
+                            @if (checked.size) { <span class="cv-muted">{{ checked.size }} selected</span> }
+                            @if (waitMessage) { <span class="cv-muted"><fd-icon glyph="lateness" aria-hidden="true"></fd-icon> {{ waitMessage }}</span> }
+                        </div>
+                        <table fd-table aria-label="Covenants">
+                            <thead fd-table-header>
+                                <tr fd-table-row>
+                                    @if (canChange) {
+                                        <th fd-table-cell class="cv-col-check">
+                                            <input type="checkbox" [checked]="allChecked" (change)="toggleAll()" aria-label="Select all covenants" />
+                                        </th>
+                                    }
+                                    <th fd-table-cell class="cm-right">No.</th>
+                                    <th fd-table-cell>Covenant</th>
+                                    <th fd-table-cell>Requirement</th>
+                                    <th fd-table-cell>Valid To</th>
+                                    <th fd-table-cell>Next Invocation</th>
+                                    <th fd-table-cell class="cm-right">Penal %</th>
+                                    <th fd-table-cell class="cv-col-open"><span class="cm-sr-only">Open</span></th>
+                                </tr>
+                            </thead>
+                            <tbody fd-table-body>
+                                @for (item of items; track item.covId) {
+                                    <tr class="fd-table__row fd-table__row--hoverable fd-table__row--activable"
+                                        [class.is-selected]="isSelected(item)" tabindex="0"
+                                        (click)="select(item)" (keydown.enter)="select(item)">
+                                        @if (canChange) {
+                                            <td class="fd-table__cell cv-col-check" (click)="$event.stopPropagation()">
+                                                <input type="checkbox" [checked]="item.covId ? checked.has(item.covId) : false"
+                                                    (change)="toggleChecked(item, $event)" [attr.aria-label]="'Select covenant ' + item.serialNo" />
+                                            </td>
+                                        }
+                                        <td class="fd-table__cell cm-right">{{ item.serialNo }}</td>
+                                        <td class="fd-table__cell">
+                                            <div class="cm-strong">{{ item.covTypeDesc || item.covType }}</div>
+                                            <div class="cm-muted">{{ item.covType }} · {{ item.covCategoryDesc || item.covCategory }}</div>
+                                        </td>
+                                        <td class="fd-table__cell">{{ requirement(item) }}</td>
+                                        <td class="fd-table__cell cm-nowrap">{{ formatDate(item.validTo) || '–' }}</td>
+                                        <td class="fd-table__cell cm-nowrap">{{ formatDate(item.nextMonitoringDate) || '–' }}</td>
+                                        <td class="fd-table__cell cm-right">{{ item.penalChgPct ? (item.penalChgPct | number:'1.2-2') : '–' }}</td>
+                                        <td class="fd-table__cell cv-col-open"><fd-icon glyph="slim-arrow-right" aria-hidden="true"></fd-icon></td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="fd-table__row cv-total">
+                                    @if (canChange) { <td class="fd-table__cell"></td> }
+                                    <td class="fd-table__cell"></td>
+                                    <td class="fd-table__cell" colspan="4">Penal charges if all covenants are breached</td>
+                                    <td class="fd-table__cell cm-right cm-strong">{{ page.penalChgPctTotal | number:'1.2-2' }}</td>
+                                    <td class="fd-table__cell"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    }
+                </section>
+
+                @if (selected) {
+                    <app-covenant-detail-panel class="cv-panel" [item]="selected" [types]="types" [canEdit]="canChange"
+                        [header]="page.header" [penalTotal]="page.penalChgPctTotal" [wide]="panelWide"
+                        (widthToggled)="togglePanelWidth()"
+                        (saved)="onSaved($event)" (deleted)="onDeleted()" (closed)="closePanel()"></app-covenant-detail-panel>
+                }
+            </div>
+        }
+    </fd-dynamic-page-content>
+</fd-dynamic-page>

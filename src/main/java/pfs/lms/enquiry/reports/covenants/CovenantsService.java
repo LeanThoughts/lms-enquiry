@@ -36,7 +36,8 @@ import java.util.regex.Pattern;
  * so a new field of the entity shows without a portal change.
  */
 @Service
-public class CovenantsService {
+public class
+CovenantsService {
 
     /** The properties of CovenantsReport in the order of the result table, with heading and kind. */
     static final List<Column> COLUMNS = Arrays.asList(

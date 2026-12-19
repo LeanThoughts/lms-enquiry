@@ -1,0 +1,64 @@
+<fd-dialog>
+    <fd-dialog-header>
+        <h1 fd-title class="fd-dialog-header-title">Add Covenants from Master List</h1>
+        <p class="ml__sub">{{ data.types.length }} covenant types in SAP · {{ data.onLoan.size }} already on loan {{ data.loanLabel }}.
+            Each selected type becomes a covenant with its category, key figure and consequence; values and validity are maintained afterwards.</p>
+    </fd-dialog-header>
+
+    <fd-dialog-body>
+        <div class="ml__filters">
+            <input fd-form-control type="search" [(ngModel)]="search" placeholder="Search code, name or key figure"
+                aria-label="Search covenant types" class="ml__search" />
+            <div class="ml__pills" role="group" aria-label="Category">
+                <button type="button" class="ml__pill" [class.is-on]="category === null" (click)="category = null">All</button>
+                @for (c of categories; track c.code) {
+                    <button type="button" class="ml__pill" [class.is-on]="category === c.code" (click)="category = c.code">{{ c.text }} {{ c.count }}</button>
+                }
+            </div>
+            <label class="ml__check"><input type="checkbox" [(ngModel)]="hideOnLoan" /> Hide types already on the loan</label>
+        </div>
+
+        <div class="ml__table">
+            <table fd-table aria-label="Covenant types">
+                <thead fd-table-header>
+                    <tr fd-table-row>
+                        <th fd-table-cell class="ml__col-check"><input type="checkbox" [checked]="allSelected" (change)="toggleAll()" aria-label="Select all shown" /></th>
+                        <th fd-table-cell>Covenant Type</th>
+                        <th fd-table-cell>Category</th>
+                        <th fd-table-cell>Value Type</th>
+                        <th fd-table-cell>Key Figure</th>
+                    </tr>
+                </thead>
+                <tbody fd-table-body>
+                    @for (t of rows; track t.covType) {
+                        <tr class="fd-table__row fd-table__row--hoverable fd-table__row--activable" [class.is-selected]="selected.has(t.covType)"
+                            (click)="toggle(t)">
+                            <td class="fd-table__cell ml__col-check" (click)="$event.stopPropagation()">
+                                <input type="checkbox" [checked]="selected.has(t.covType)" (change)="toggle(t)" [attr.aria-label]="'Select ' + t.covType" />
+                            </td>
+                            <td class="fd-table__cell">
+                                <div class="cm-strong">{{ t.covTypeDesc || t.covType }}</div>
+                                <div class="cm-muted">{{ t.covType }}@if (onLoan(t)) { · already on the loan }</div>
+                            </td>
+                            <td class="fd-table__cell">{{ t.covCategoryDesc || t.covCategory }}</td>
+                            <td class="fd-table__cell">{{ t.covValueTypeDesc || t.covValueType }}</td>
+                            <td class="fd-table__cell">{{ t.covKeyFigureDesc || t.covKeyFigure }}</td>
+                        </tr>
+                    } @empty {
+                        <tr class="fd-table__row"><td class="fd-table__cell cm-muted" colspan="5">No covenant types match.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </fd-dialog-body>
+
+    <fd-dialog-footer>
+        <span class="ml__count">
+            @if (selected.size) { <strong>{{ selected.size }}</strong> selected · will be added as {{ serials }} }
+            @else { Select the covenant types to add }
+        </span>
+        <fd-button-bar fdType="emphasized" glyph="add" [label]="selected.size ? 'Add ' + selected.size + ' Covenant' + (selected.size === 1 ? '' : 's') : 'Add'"
+            [disabled]="selected.size === 0" (click)="add()"></fd-button-bar>
+        <fd-button-bar fdType="transparent" label="Cancel" (click)="cancel()"></fd-button-bar>
+    </fd-dialog-footer>
+</fd-dialog>

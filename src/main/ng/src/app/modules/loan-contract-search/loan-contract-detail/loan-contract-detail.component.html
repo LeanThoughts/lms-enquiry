@@ -1,0 +1,72 @@
+<aside class="lcd" aria-label="Selected loan contract">
+    <header class="lcd__header">
+        <div class="lcd__heading">
+            <span class="lcd__eyebrow">Enquiry {{ loan.enquiryNo?.id }} · {{ loan.loanEnquiryDate | date:'dd MMM yyyy' }}</span>
+            <h3 class="lcd__title">{{ borrowerName }}</h3>
+            <span class="lcd__sub">
+                {{ loan.projectName || '–' }} · {{ loan.projectLocationState || '–' }}
+                @if (loan.loanContractId) { · Loan {{ loan.loanContractId }} }
+            </span>
+        </div>
+        <button fd-button fdType="transparent" glyph="decline" aria-label="Close details" title="Close" (click)="closed.emit()"></button>
+    </header>
+
+    <div class="lcd__body">
+        <dl class="lcd__facts">
+            <div class="lcd__fact">
+                <dt>Functional Status</dt>
+                <dd><span fd-object-status status="informative" [label]="loan.functionalStatusDescription || '–'"></span></dd>
+            </div>
+            <div class="lcd__fact">
+                <dt>Loan Class</dt>
+                <dd>{{ describe(lookups.loanClasses, loan.loanClass) }}</dd>
+            </div>
+            <div class="lcd__fact">
+                <dt>Project Type</dt>
+                <dd>{{ describe(lookups.projectTypes, loan.projectType) }}</dd>
+            </div>
+            <div class="lcd__fact">
+                <dt>Capacity</dt>
+                <dd>{{ capacity }}</dd>
+            </div>
+            <div class="lcd__fact">
+                <dt>Project Cost</dt>
+                <dd>{{ projectCost !== null ? ('₹ ' + (projectCost | number:'1.2-2') + ' Cr') : '–' }}</dd>
+            </div>
+            <div class="lcd__fact">
+                <dt>Assistance</dt>
+                <dd>{{ describe(lookups.assistanceTypes, loan.assistanceType) }}</dd>
+            </div>
+            <div class="lcd__fact">
+                <dt>Borrower</dt>
+                <dd>BP {{ loan.busPartnerNumber || '–' }}</dd>
+            </div>
+        </dl>
+
+        <h4 class="lcd__section">Stages</h4>
+        @if (stages.length === 0) {
+            <p class="lcd__muted">You have no access to the functional stages of this loan.</p>
+        } @else {
+            <table fd-table class="lcd__stages" aria-label="Functional stages of the selected loan">
+                <tbody fd-table-body>
+                    @for (stage of stages; track stage.label) {
+                        <tr class="fd-table__row fd-table__row--hoverable fd-table__row--activable lcd__stage"
+                            tabindex="0" role="button" [attr.aria-label]="'Open ' + stage.label"
+                            (click)="stage.open()" (keydown.enter)="stage.open()">
+                            <td class="fd-table__cell lcd__stage-name">
+                                <fd-icon [glyph]="stage.glyph" class="lcd__stage-icon" aria-hidden="true"></fd-icon>{{ stage.label }}
+                            </td>
+                            <td class="fd-table__cell lcd__stage-status">
+                                <span fd-object-status [status]="stageStatusType(stage)" [label]="stageStatusLabel(stage)"></span>
+                            </td>
+                            <td class="fd-table__cell lcd__stage-open">
+                                <fd-icon glyph="slim-arrow-right" aria-hidden="true"></fd-icon>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="lcd__hint">Completed / current is derived from the loan's functional status; the stage page shows the approval state.</p>
+        }
+    </div>
+</aside>

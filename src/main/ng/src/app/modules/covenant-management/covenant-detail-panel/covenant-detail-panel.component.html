@@ -1,0 +1,219 @@
+<aside class="cvd" [class.cvd--wide]="wide" aria-label="Covenant details">
+    <header class="cvd__header">
+        <div>
+            <div class="cvd__eyebrow">
+                @if (isNew) { New covenant } @else { Covenant {{ item.serialNo }} · {{ item.covType }} }
+                @if (type?.covCategoryDesc || item.covCategoryDesc) {
+                    · <span fd-object-status status="informative" [inverted]="true" [label]="type?.covCategoryDesc || item.covCategoryDesc || ''"></span>
+                }
+            </div>
+            <h3 class="cvd__title">{{ title }}</h3>
+        </div>
+        <div class="cvd__header-actions">
+            <button fd-button fdType="transparent" [glyph]="wide ? 'exit-full-screen' : 'full-screen'"
+                [attr.aria-label]="wide ? 'Narrow panel' : 'Widen panel'" [title]="wide ? 'Narrow panel' : 'Widen panel'"
+                (click)="widthToggled.emit()"></button>
+            <button fd-button fdType="transparent" glyph="decline" aria-label="Close" title="Close" [disabled]="saving" (click)="close()"></button>
+        </div>
+    </header>
+
+    @if (errorMessage) {
+        <fd-message-strip type="error" [dismissible]="true" (onDismiss)="errorMessage = ''" class="cvd__strip">{{ errorMessage }}</fd-message-strip>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="cvd__body">
+        <!-- type: chosen for a new covenant, fixed afterwards -->
+        <div fd-form-item>
+            <label fd-form-label for="cv-type" [required]="canEdit && isNew">Covenant Type</label>
+            @if (isNew && canEdit) {
+                <fd-select id="cv-type" formControlName="covType" placeholder="Select a covenant type">
+                    @for (t of types; track t.covType) {
+                        <li fd-option [value]="t.covType">{{ t.covType }} · {{ t.covTypeDesc }}</li>
+                    }
+                </fd-select>
+            } @else {
+                <span class="cvd__value">{{ item.covType }} · {{ item.covTypeDesc }}</span>
+            }
+        </div>
+        <div class="cvd__grid">
+            <div fd-form-item>
+                <label fd-form-label>Key Figure</label>
+                <span class="cvd__value">{{ type?.covKeyFigureDesc || item.covKeyFigureDesc || '–' }}</span>
+            </div>
+            <div fd-form-item>
+                <label fd-form-label>Value Type</label>
+                <span class="cvd__value">{{ type?.covValueTypeDesc || item.covValueType || '–' }}</span>
+            </div>
+        </div>
+
+        <!-- requirement -->
+        <section class="cvd__block">
+            <h4 class="cvd__block-title">Requirement</h4>
+            <div class="cvd__grid">
+                @if (valueKind !== 'boolean' && valueKind !== 'text') {
+                    <div fd-form-item>
+                        <label fd-form-label for="cv-operator">Operator</label>
+                        <fd-select id="cv-operator" formControlName="covenantOperator" placeholder="Select">
+                            <li fd-option [value]="null">–</li>
+                            @for (o of operators; track o.code) {
+                                <li fd-option [value]="o.code">{{ o.code }} · {{ o.description }}</li>
+                            }
+                        </fd-select>
+                    </div>
+                }
+                @switch (valueKind) {
+                    @case ('percent') {
+                        <div fd-form-item>
+                            <label fd-form-label for="cv-pct-from">{{ hasRange ? 'From %' : 'Value %' }}</label>
+                            <input fd-form-control id="cv-pct-from" type="number" step="0.01" formControlName="covenantValPctFrom" />
+                        </div>
+                        @if (hasRange) {
+                            <div fd-form-item>
+                                <label fd-form-label for="cv-pct-to">To %</label>
+                                <input fd-form-control id="cv-pct-to" type="number" step="0.01" formControlName="covenantValPctTo" />
+                            </div>
+                        }
+                    }
+                    @case ('amount') {
+                        <div fd-form-item>
+                            <label fd-form-label for="cv-amt-from">{{ hasRange ? 'From amount' : 'Amount' }}</label>
+                            <input fd-form-control id="cv-amt-from" type="number" step="0.01" formControlName="covenantValAmtFrom" />
+                        </div>
+                        @if (hasRange) {
+                            <div fd-form-item>
+                                <label fd-form-label for="cv-amt-to">To amount</label>
+                                <input fd-form-control id="cv-amt-to" type="number" step="0.01" formControlName="covenantValAmtTo" />
+                            </div>
+                        }
+                        <div fd-form-item>
+                            <label fd-form-label for="cv-currency">Currency</label>
+                            <input fd-form-control id="cv-currency" type="text" maxlength="5" formControlName="currency" />
+                        </div>
+                    }
+                    @case ('rating') {
+                        <div fd-form-item>
+                            <label fd-form-label for="cv-agency">Rating Agency</label>
+                            <fd-select id="cv-agency" formControlName="covenantValRatingAgency" placeholder="Select">
+                                @for (a of agencies; track a.code) {
+                                    <li fd-option [value]="a.code">{{ a.description }}</li>
+                                }
+                            </fd-select>
+                        </div>
+                        <div fd-form-item>
+                            <label fd-form-label for="cv-rating-from">{{ hasRange ? 'Rating from' : 'Rating' }}</label>
+                            <fd-select id="cv-rating-from" formControlName="covenantValRatingFrom" placeholder="Select">
+                                @for (r of ratings; track r.code) {
+                                    <li fd-option [value]="r.code">{{ r.description }}</li>
+                                }
+                            </fd-select>
+                        </div>
+                        @if (hasRange) {
+                            <div fd-form-item>
+                                <label fd-form-label for="cv-rating-to">Rating to</label>
+                                <fd-select id="cv-rating-to" formControlName="covenantValRatingTo" placeholder="Select">
+                                    @for (r of ratings; track r.code) {
+                                        <li fd-option [value]="r.code">{{ r.description }}</li>
+                                    }
+                                </fd-select>
+                            </div>
+                        }
+                    }
+                    @case ('boolean') {
+                        <div fd-form-item class="cvd__span2">
+                            <label class="cvd__check">
+                                <input type="checkbox" formControlName="covenantValBoolean" /> Condition is fulfilled (Yes)
+                            </label>
+                        </div>
+                    }
+                    @default {
+                        <div fd-form-item class="cvd__span2">
+                            <label fd-form-label for="cv-text">Value</label>
+                            <input fd-form-control id="cv-text" type="text" maxlength="100" formControlName="covenantValText" />
+                        </div>
+                    }
+                }
+            </div>
+        </section>
+
+        <!-- validity and invocation -->
+        <div class="cvd__grid">
+            <div fd-form-item>
+                <label fd-form-label for="cv-valid-from" [required]="canEdit">Valid From</label>
+                <input fd-form-control id="cv-valid-from" type="date" formControlName="validFrom"
+                    [state]="form.get('validFrom')?.touched && form.get('validFrom')?.invalid ? 'error' : null" />
+            </div>
+            <div fd-form-item>
+                <label fd-form-label for="cv-valid-to">Valid To</label>
+                <input fd-form-control id="cv-valid-to" type="date" formControlName="validTo" />
+            </div>
+            <div fd-form-item>
+                <label fd-form-label for="cv-freq">Invocation every</label>
+                <input fd-form-control id="cv-freq" type="number" min="0" max="99" formControlName="monitoringFrequency" />
+            </div>
+            <div fd-form-item>
+                <label fd-form-label for="cv-period">Period</label>
+                <fd-select id="cv-period" formControlName="monitoringPeriod" placeholder="Select">
+                    <li fd-option [value]="null">–</li>
+                    @for (p of periods; track p.code) {
+                        <li fd-option [value]="p.code">{{ p.description }}</li>
+                    }
+                </fd-select>
+            </div>
+            <div fd-form-item>
+                <label fd-form-label for="cv-next">Next Invocation</label>
+                <input fd-form-control id="cv-next" type="date" formControlName="nextMonitoringDate" />
+            </div>
+            <div fd-form-item>
+                <label fd-form-label for="cv-penal">Penal Charge %</label>
+                <input fd-form-control id="cv-penal" type="number" step="0.01" min="0" max="100" formControlName="penalChgPct"
+                    [state]="overCap ? 'warning' : null" />
+                @if (header?.maxPenalChgPct) {
+                    <span class="cvd__hint" [class.cvd__hint--warn]="overCap">
+                        All covenants: {{ penalAfterSave | number:'1.2-2' }} % of max. {{ header?.maxPenalChgPct | number:'1.2-2' }} %
+                    </span>
+                }
+            </div>
+        </div>
+
+        <div fd-form-item>
+            <label fd-form-label for="cv-conseq">Contract Consequence</label>
+            <fd-select id="cv-conseq" formControlName="contractConseqType" placeholder="Select">
+                <li fd-option [value]="null">–</li>
+                @for (c of consequences; track c.code) {
+                    <li fd-option [value]="c.code">{{ c.description }}</li>
+                }
+            </fd-select>
+        </div>
+        <div fd-form-item>
+            <label fd-form-label for="cv-remarks">Remarks</label>
+            <input fd-form-control id="cv-remarks" type="text" maxlength="150" formControlName="remarks" />
+        </div>
+        <div fd-form-item>
+            <label fd-form-label for="cv-long">Detailed Remarks</label>
+            <textarea fd-form-control id="cv-long" rows="4" formControlName="longRemarks" class="cvd__textarea"></textarea>
+        </div>
+
+        @if (!isNew) {
+            <dl class="cvd__audit">
+                <dt>Created</dt><dd>{{ item.createdBy || '–' }} · {{ formatDateTime(item.createdAt) || '–' }}</dd>
+                <dt>Changed</dt><dd>{{ item.changedBy || '–' }} · {{ formatDateTime(item.changedAt) || '–' }}</dd>
+                <dt>Source</dt><dd>{{ item.sourceofentry || '–' }}</dd>
+            </dl>
+        }
+        <button type="submit" class="cvd__hidden-submit" tabindex="-1" aria-hidden="true"></button>
+    </form>
+
+    <footer class="cvd__footer">
+        @if (canEdit && !isNew) {
+            <button fd-button fdType="transparent" glyph="delete" label="Delete" class="cvd__delete" [disabled]="saving" (click)="remove()"></button>
+        }
+        <span class="cvd__spacer"></span>
+        @if (canEdit) {
+            <button fd-button fdType="emphasized" glyph="save" [label]="saving ? 'Saving…' : 'Save'" [disabled]="saving || !dirty && !isNew"
+                (click)="save()"></button>
+            <button fd-button fdType="transparent" [label]="dirty ? 'Discard' : 'Close'" [disabled]="saving" (click)="close()"></button>
+        } @else {
+            <button fd-button fdType="transparent" label="Close" (click)="close()"></button>
+        }
+    </footer>
+</aside>

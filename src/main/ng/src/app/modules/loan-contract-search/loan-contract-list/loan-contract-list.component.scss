@@ -1,30 +1,120 @@
+/* Filter bar: inline filters + Adapt Filters */
+.lc-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0 0.5rem;
+
+    &__search {
+        flex: 1 1 14rem;
+        min-width: 12rem;
+        max-width: 22rem;
+    }
+
+    &__loan {
+        flex: 0 1 10rem;
+        min-width: 8rem;
+    }
+
+    &__select {
+        flex: 0 1 11rem;
+        min-width: 9rem;
+    }
+}
+
+.lc-tokens {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0 0 0.75rem;
+}
+
+.lc-token {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.5rem;
+    padding: 0 0.25rem 0 0.5rem;
+    border: 1px solid var(--sapButton_BorderColor, #0854a0);
+    border-radius: 0.75rem;
+    background: var(--sapInformationBackground, #ebf5fe);
+    color: var(--sapTextColor, #32363a);
+    font-size: 0.75rem;
+
+    &__remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.125rem;
+        height: 1.125rem;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: var(--sapButton_TextColor, #0854a0);
+        cursor: pointer;
+        font-size: 0.625rem;
+
+        &:hover {
+            background: var(--sapButton_Hover_Background, #ebf5fe);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--sapContent_FocusColor, #0854a0);
+        }
+    }
+}
+
+.lc-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
 $accent: #0e7c86;
 $label: var(--sapContent_LabelColor, #556b82);
 $border: var(--sapList_BorderColor, #e5e5e5);
 
-.lc-filters {
-    display: block;
-    border: 1px solid $border;
-    border-radius: 0.75rem;
-    overflow: hidden;
-
-    &__grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.3rem 1rem;
-        padding: 0.5rem 0.25rem;
-    }
-
-    &__actions {
-        display: flex;
-        gap: 0.5rem;
-        margin-top: 1rem;
-        padding-top: 0.75rem;
-        border-top: 1px solid $border;
-    }
-}
 
 .lc-results {
+    &__toolbar {
+        display: flex;
+        align-items: baseline;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    &__hint {
+        font-size: 0.8125rem;
+        color: var(--sapContent_LabelColor, #6a6d70);
+    }
+
+    &__status {
+        white-space: nowrap;
+    }
+
+    &__open {
+        width: 2rem;
+        text-align: right;
+        color: var(--sapButton_TextColor, #0854a0);
+    }
+
+    tr.is-selected td {
+        background: var(--sapList_SelectionBackgroundColor, #e5f0fa);
+    }
+
+    tr.is-selected td:first-child {
+        box-shadow: inset 0.1875rem 0 0 var(--sapSelectedColor, #0a6ed1);
+    }
+
+    tbody tr {
+        cursor: pointer;
+    }
+
     margin-top: 1.25rem;
 
     &__summary {
@@ -99,47 +189,9 @@ $border: var(--sapList_BorderColor, #e5e5e5);
     }
 }
 
-.lc-borrower {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
 
-    &__avatar {
-        display: inline-flex;
-        flex-shrink: 0;
-        align-items: center;
-        justify-content: center;
-        width: 2rem;
-        height: 2rem;
-        border-radius: 50%;
-        background-color: rgba(#4a5568, 0.12);
-        color: #32363a;
-        font-size: 0.75rem;
-        font-weight: 700;
-    }
-}
-
-.lc-stage {
-    display: inline-block;
-    padding: 0.2rem 0.6rem;
-    border-radius: 1rem;
-    background-color: rgba(#4a5568, 0.12);
-    color: #4a5568;
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
 
 // Functional status codes, in the order of the loan life cycle
-@each $code, $color in (
-    1: $accent, 2: #2b5fb4, 10: #7b3fb3, 11: #b4570e, 3: #3f51b5, 12: #b3245c,
-    4: #1d7f3f, 5: #0b6b3a, 6: #5c6b0f, 8: #00796b, 9: #c62828
-) {
-    .lc-stage--#{$code} {
-        background-color: rgba($color, 0.12);
-        color: $color;
-    }
-}
 
 .lc-empty {
     display: flex;
@@ -204,4 +256,99 @@ $border: var(--sapList_BorderColor, #e5e5e5);
 
 .lc-results__amount .lc-sort {
     flex-direction: row-reverse;
+}
+
+/* ---- polish: cards, rhythm, status chips ---- */
+.lc-card {
+    background: var(--sapGroup_ContentBackground, #fff);
+    border: 1px solid var(--sapGroup_TitleBorderColor, #e5e5e5);
+    border-radius: 0.5rem;
+    box-shadow: 0 0 0.125rem 0 rgba(0, 0, 0, 0.06), 0 0.125rem 0.5rem 0 rgba(0, 0, 0, 0.06);
+
+    &--filters {
+        padding: 0.75rem 1rem 0.5rem;
+        margin-bottom: 1rem;
+
+        .lc-bar {
+            padding: 0;
+        }
+
+        .lc-tokens {
+            padding: 0.5rem 0 0.25rem;
+        }
+    }
+}
+
+.lc-bar__icon {
+    color: var(--sapContent_IconColor, #0854a0);
+    font-size: 1rem;
+    margin-right: -0.125rem;
+}
+
+.lc-results {
+    overflow: hidden;
+
+    &__toolbar {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--sapGroup_TitleBorderColor, #e5e5e5);
+        background: var(--sapGroup_ContentBackground, #fff);
+    }
+
+    &__summary {
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    &__hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    &__table {
+        border: 0;
+        border-radius: 0;
+    }
+
+    &__pagination {
+        padding: 0.5rem 1rem;
+        border-top: 1px solid var(--sapGroup_TitleBorderColor, #e5e5e5);
+    }
+
+    th.fd-table__cell {
+        background: var(--sapList_HeaderBackground, #f7f7f7);
+        color: var(--sapContent_LabelColor, #6a6d70);
+        font-weight: 400;
+        height: 2.5rem;
+    }
+
+    tbody td.fd-table__cell {
+        padding-top: 0.625rem;
+        padding-bottom: 0.625rem;
+        vertical-align: middle;
+    }
+
+    tbody tr:hover td {
+        background: var(--sapList_Hover_Background, #f5f5f5);
+    }
+}
+
+.lc-cell__primary {
+    font-weight: 700;
+    color: var(--sapTextColor, #32363a);
+}
+
+.lc-results__contract {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+.lc-empty {
+    padding: 4rem 1rem;
+
+    &__icon {
+        font-size: 3rem;
+        color: var(--sapContent_IconColor, #0854a0);
+        opacity: 0.6;
+    }
 }

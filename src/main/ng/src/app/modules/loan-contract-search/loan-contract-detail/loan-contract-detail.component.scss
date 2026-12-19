@@ -1,0 +1,103 @@
+:host {
+    display: block;
+}
+
+.lcd {
+    display: flex;
+    flex-direction: column;
+    background: var(--sapGroup_ContentBackground, #fff);
+    border: 1px solid var(--sapGroup_TitleBorderColor, #e5e5e5);
+    border-radius: 0.25rem;
+    box-shadow: 0 0 0.125rem 0 rgba(0, 0, 0, 0.08), 0 0.125rem 0.5rem 0 rgba(0, 0, 0, 0.08);
+    position: sticky;
+    top: 1rem;
+
+    &__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--sapGroup_TitleBorderColor, #e5e5e5);
+    }
+
+    &__eyebrow,
+    &__sub,
+    &__muted,
+    &__hint {
+        font-size: 0.8125rem;
+        color: var(--sapContent_LabelColor, #6a6d70);
+    }
+
+    &__title {
+        margin: 0.125rem 0;
+        font-size: 1.125rem;
+        font-weight: 400;
+    }
+
+    &__body {
+        padding: 0.75rem 1rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    &__facts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem 1rem;
+        margin: 0;
+    }
+
+    &__fact {
+        dt {
+            font-size: 0.8125rem;
+            color: var(--sapContent_LabelColor, #6a6d70);
+        }
+
+        dd {
+            margin: 0.125rem 0 0;
+            font-size: 0.875rem;
+        }
+    }
+
+    &__section {
+        margin: 0.25rem 0 0;
+        font-size: 0.875rem;
+        font-weight: 700;
+    }
+
+    &__stages {
+        width: 100%;
+    }
+
+    &__stage {
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 0.125rem solid var(--sapContent_FocusColor, #0854a0);
+            outline-offset: -0.125rem;
+        }
+    }
+
+    &__stage-name {
+        width: 55%;
+    }
+
+    &__stage-icon {
+        margin-right: 0.5rem;
+        color: var(--sapContent_IconColor, #0854a0);
+        font-size: 0.875rem;
+        vertical-align: -0.0625rem;
+    }
+
+    &__stage-open {
+        width: 2rem;
+        text-align: right;
+        color: var(--sapButton_TextColor, #0854a0);
+    }
+
+    &__hint {
+        margin: 0;
+    }
+}

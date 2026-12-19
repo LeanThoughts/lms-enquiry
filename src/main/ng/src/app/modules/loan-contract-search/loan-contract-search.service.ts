@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, Resolve, RouterStateSnapshot } from '@angular/router';
 import { BehaviorSubject, forkJoin, Observable, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { statesOfIndia } from '../../app.constants';
 
@@ -28,6 +29,9 @@ export class LoanContractSearchService implements Resolve<any> {
     // Search form value of the last search that returned results, restored when returning to /loan-contract-search
     searchFormValue: any = null;
 
+    // Results of that search: shown again (with the selected loan) when a stage page's Back returns to the list
+    lastResults: any[] | null = null;
+
     // Run the search with searchFormValue as soon as /loan-contract-search opens (set when navigating from the homepage)
     runSearchOnLoad = false;
 
@@ -47,7 +51,8 @@ export class LoanContractSearchService implements Resolve<any> {
             loanClasses: this.getLoanClasses(), // get loan classes
             projectTypes: this.getProjectTypes(), // get project types
             financingTypes: this.getFinancingTypes(), // get financing types
-            assistanceTypes: this.getAssistanceTypes() // get assistance types
+            assistanceTypes: this.getAssistanceTypes(), // get assistance types
+            products: this.getProducts() // get product types
         });
     }
 
@@ -70,6 +75,12 @@ export class LoanContractSearchService implements Resolve<any> {
             });    
         }
         return this.http.get(environment.primaryApiHost + '/functionalStatuses?sort=value&size=200');
+    }
+
+    /** Product types (code + name), for the Product Type search filter */
+    getProducts(): Observable<any> {
+        return this.http.get(environment.primaryApiHost + '/products?sort=code&size=200').pipe(
+            catchError(() => of({ _embedded: { products: [] } })));
     }
 
     /**

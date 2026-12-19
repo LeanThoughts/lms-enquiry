@@ -1,0 +1,129 @@
+<fd-dialog>
+    <fd-dialog-header>
+        <h1 fd-title class="fd-dialog-header-title">Adapt Filters</h1>
+    </fd-dialog-header>
+
+    <fd-dialog-body>
+        <form [formGroup]="form" (ngSubmit)="go()" novalidate class="af">
+            <h2 class="af__group">Status</h2>
+            <div class="af__grid">
+                <div fd-form-item>
+                    <label fd-form-label for="af-functionalStatus">Functional Status</label>
+                    <fd-select id="af-functionalStatus" formControlName="functionalStatus" placeholder="Any">
+                        <li fd-option [value]="null">Any</li>
+                        @for (option of options.functionalStatuses; track option.code) {
+                            <li fd-option [value]="option.code">{{ option.value }}</li>
+                        }
+                    </fd-select>
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-technicalStatus">Project Status</label>
+                    <fd-select id="af-technicalStatus" formControlName="technicalStatus" placeholder="Any">
+                        <li fd-option [value]="null">Any</li>
+                        @for (option of options.technicalStatuses; track option.code) {
+                            <li fd-option [value]="option.code">{{ option.description }}</li>
+                        }
+                    </fd-select>
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-enquiryDate">Enquiry Date From</label>
+                    <fd-date-picker type="single" inputId="af-enquiryDate" formControlName="enquiryDate" [allowNull]="true"
+                        [useValidation]="true"></fd-date-picker>
+                </div>
+            </div>
+
+            <h2 class="af__group">Project</h2>
+            <div class="af__grid">
+                <div fd-form-item>
+                    <label fd-form-label for="af-partyName">Project Name</label>
+                    <input fd-form-control id="af-partyName" formControlName="partyName" type="text" />
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-state">Project Location (State)</label>
+                    <fd-select id="af-state" formControlName="projectLocationState" placeholder="Any">
+                        <li fd-option [value]="null">Any</li>
+                        @for (option of options.states; track option.code) {
+                            <li fd-option [value]="option.code">{{ option.value }}</li>
+                        }
+                    </fd-select>
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-projectType">Project Type</label>
+                    <fd-select id="af-projectType" formControlName="projectType" placeholder="Any">
+                        <li fd-option [value]="null">Any</li>
+                        @for (option of options.projectTypes; track option.code) {
+                            <li fd-option [value]="option.code">{{ option.value }}</li>
+                        }
+                    </fd-select>
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-productCode">Product Type</label>
+                    <fd-select id="af-productCode" formControlName="productCode" placeholder="Any">
+                        <li fd-option [value]="null">Any</li>
+                        @for (option of options.products; track option.code) {
+                            <li fd-option [value]="option.code">{{ option.code }} · {{ option.name }}</li>
+                        }
+                    </fd-select>
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-loanClass">Loan Class</label>
+                    <fd-select id="af-loanClass" formControlName="loanClass" placeholder="Any">
+                        <li fd-option [value]="null">Any</li>
+                        @for (option of options.loanClasses; track option.code) {
+                            <li fd-option [value]="option.code">{{ option.value }}</li>
+                        }
+                    </fd-select>
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-financingType">Financing Type</label>
+                    <fd-select id="af-financingType" formControlName="financingType" placeholder="Any">
+                        <li fd-option [value]="null">Any</li>
+                        @for (option of options.financingTypes; track option.code) {
+                            <li fd-option [value]="option.code">{{ option.value }}</li>
+                        }
+                    </fd-select>
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-assistanceType">Assistance Type</label>
+                    <fd-select id="af-assistanceType" formControlName="assistanceType" placeholder="Any">
+                        <li fd-option [value]="null">Any</li>
+                        @for (option of options.assistanceTypes; track option.code) {
+                            <li fd-option [value]="option.code">{{ option.value }}</li>
+                        }
+                    </fd-select>
+                </div>
+            </div>
+
+            <h2 class="af__group">Numbers</h2>
+            <div class="af__grid">
+                <div fd-form-item>
+                    <label fd-form-label for="af-enquiryNumber">Enquiry Number</label>
+                    <input fd-form-control id="af-enquiryNumber" formControlName="enquiryNumber" type="text" />
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-borrowerCodeFrom">Borrower Code</label>
+                    <div class="af__range">
+                        <input fd-form-control id="af-borrowerCodeFrom" formControlName="borrowerCodeFrom" type="text" placeholder="from" />
+                        <span class="af__dash" aria-hidden="true">–</span>
+                        <input fd-form-control formControlName="borrowerCodeTo" type="text" placeholder="to" aria-label="Borrower code to" />
+                    </div>
+                </div>
+                <div fd-form-item>
+                    <label fd-form-label for="af-loanNumberFrom">Loan Number</label>
+                    <div class="af__range">
+                        <input fd-form-control id="af-loanNumberFrom" formControlName="loanNumberFrom" type="text" placeholder="from" />
+                        <span class="af__dash" aria-hidden="true">–</span>
+                        <input fd-form-control formControlName="loanNumberTo" type="text" placeholder="to" aria-label="Loan number to" />
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="af__hidden-submit" tabindex="-1" aria-hidden="true"></button>
+        </form>
+    </fd-dialog-body>
+
+    <fd-dialog-footer>
+        <fd-button-bar fdType="transparent" label="Reset" (click)="reset()"></fd-button-bar>
+        <fd-button-bar fdType="emphasized" glyph="search" label="Go" (click)="go()"></fd-button-bar>
+        <fd-button-bar fdType="transparent" label="Cancel" (click)="cancel()"></fd-button-bar>
+    </fd-dialog-footer>
+</fd-dialog>

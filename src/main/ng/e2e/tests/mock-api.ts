@@ -21,6 +21,9 @@ export interface MockOptions {
 type Row = Record<string, any>;
 
 const WRITE_ROLES = ['ZLM023', 'ZLM018', 'ZLM035'];
+/** Display permissions of the functional stages (shown as the stage list of a selected loan contract) */
+const LOAN_CONTRACT_STAGE_PERMISSIONS = ['ProcessEnquiry', 'IccApproval', 'RiskAssessment', 'ApplicationFee', 'BmcApproval',
+    'BoardApproval', 'Sanction', 'Collaterals'].map(stage => `LoanContracts.${stage}.Display`);
 /** Management Dashboard (SAP ZPFS_LMS_DASHBOARD_SRV, DashboardSet with $expand) as the portal API returns it. */
 export const MANAGEMENT_DASHBOARD = {
     runDate: '2026-11-28', amountInCrore: true, dashboardId: 'DB-20261128', fiscalYear: '2026', reportingMonth: '11',
@@ -223,6 +226,43 @@ function selected(value: string, json: string | null): boolean {
     return (includes.length === 0 || includes.some(test)) && lines.filter(l => l.sign === 'E').every(l => !test(l));
 }
 
+
+/** Covenants of loan L1 (SAP ZPFS_LMS_COVENANT_SRV through /api/covenants) */
+const COVENANT_TYPES = [
+    { covType: 'COV002', covTypeDesc: 'DSCR', covValueType: 'P', covValueTypeDesc: 'Fixed percentage', covCategory: '01',
+        covCategoryDesc: 'Financial', contractConseqType: '1', contractConseqTypeDesc: 'Timeline of the loan', covKeyFigure: '000002',
+        covKeyFigureDesc: 'Debt service coverage ratio' },
+    { covType: 'COV013', covTypeDesc: 'Value of loan amount to a single beneficiary', covValueType: 'A', covValueTypeDesc: 'Fixed amount',
+        covCategory: '01', covCategoryDesc: 'Financial', contractConseqType: '1', contractConseqTypeDesc: 'Timeline of the loan',
+        covKeyFigure: '000013', covKeyFigureDesc: 'Loan facility usage' },
+    { covType: 'COV026', covTypeDesc: 'Downgrade of external credit rating', covValueType: 'R', covValueTypeDesc: 'Rating', covCategory: '02',
+        covCategoryDesc: 'Other terms', contractConseqType: '2', contractConseqTypeDesc: 'Ends on a specific date', covKeyFigure: '000026',
+        covKeyFigureDesc: 'External credit rating' }
+];
+const COVENANT_VALUES: Record<string, { code: string; description: string }[]> = {
+    ZCOV_CATEGORY: [{ code: '01', description: 'Financial' }, { code: '02', description: 'Other terms' }],
+    ZCOV_OPERATOR: [{ code: 'GE', description: '≥ greater or equal' }, { code: 'LE', description: '≤ less or equal' },
+        { code: 'B', description: 'Between' }],
+    ZCOV_VALUE_TYPE: [{ code: 'P', description: 'Fixed percentage' }, { code: 'A', description: 'Fixed amount' }, { code: 'R', description: 'Rating' }],
+    ZCOV_CONTRACT_CONSEQ_TYPE: [{ code: '1', description: 'Timeline of the loan' }, { code: '2', description: 'Ends on a specific date' }],
+    ZINT_PERIOD_FREQ: [{ code: 'M', description: 'Months' }, { code: 'Y', description: 'Years' }],
+    ZPFS_EXTERNAL_CREDIT_RATING: [{ code: 'AAA', description: 'AAA' }, { code: 'BBB', description: 'BBB' }],
+    ZPFS_EXT_RAT_AGENCY: [{ code: 'CRISIL', description: 'CRISIL' }]
+};
+function covenantItem(covId: string, serialNo: string, type: typeof COVENANT_TYPES[number], extra: Record<string, unknown> = {}) {
+    return {
+        covId, serialNo, bukrs: 'PFS', ranl: '0000020000231', covCategory: type.covCategory, covCategoryDesc: type.covCategoryDesc,
+        covType: type.covType, covTypeDesc: type.covTypeDesc, covValueType: type.covValueTypeDesc, covKeyFigure: type.covKeyFigure,
+        covKeyFigureDesc: type.covKeyFigureDesc, contractConseqType: type.contractConseqType, contractConseqTypeDesc: type.contractConseqTypeDesc,
+        validFrom: '2025-01-01', validTo: '2026-12-31', covenantOperator: null, covenantValText: null, covenantValPctFrom: null,
+        covenantValPctTo: null, covenantValAmtFrom: null, covenantValAmtTo: null, covenantValRatingAgency: null, covenantValRatingFrom: null,
+        covenantValRatingTo: null, covenantValBoolean: false, currency: 'INR', lastMonitoringDate: null, nextMonitoringDate: '2027-03-01',
+        monitoringFrequency: '01', monitoringPeriod: 'Y', monitoringPeriodDesc: 'Years', penalChgPct: 0.5, remarks: null,
+        longRemarks: 'Line 1\nLine 2', covenantValueFrom: null, covenantValueTo: null, createdBy: 'SKHAN', createdAt: '2026-12-14T10:41:00',
+        changedBy: 'SKHAN', changedAt: '2026-12-14T10:41:00', sourceofentry: 'PORTAL', ...extra
+    };
+}
+
 export class MockApi {
     readonly requests: RecordedRequest[] = [];
     /** Report variants saved through the mocked /reports/{report}/variants API: { report, ...variant } */
@@ -250,6 +290,15 @@ export class MockApi {
     private lastValuationItem = 2;
     private nextId = 100;
     private readonly role: string;
+    private covenants: any[] = [
+        covenantItem('C1', '0001', COVENANT_TYPES[0], { covenantOperator: 'GE', covenantValPctFrom: 1.25, covenantValueFrom: '1.25 %' }),
+        covenantItem('C2', '0002', COVENANT_TYPES[2], { covenantOperator: 'B', covenantValRatingAgency: 'CRISIL', covenantValRatingFrom: 'AAA',
+            covenantValRatingTo: 'BBB', covenantValueFrom: 'AAA', covenantValueTo: 'BBB', validTo: '2027-12-31', nextMonitoringDate: '2027-03-31' })
+    ];
+    private covenantHeader: any = { bukrs: 'PFS', ranl: '0000020000231', maxPenalChgPct: 5, workflowStatus: '2', workflowStatusDesc: 'Approved',
+        wfInitiator: 'SKHAN', wfInitiatorName: 'Sajeev Khan', wfInitiatedAt: '2026-11-10T09:00:00', wfApprover: 'RMENON',
+        wfApproverName: 'R. Menon', wfApprovedAt: '2026-11-12T15:30:00', createdBy: 'SKHAN', createdAt: '2026-11-10T09:00:00',
+        changedBy: 'SKHAN', changedAt: '2026-12-14T10:41:00', sourceofentry: 'PORTAL', exists: true };
 
     constructor(options: MockOptions = {}) {
         this.role = options.role ?? 'ZLM023';
@@ -328,7 +377,63 @@ export class MockApi {
             return [200, { ...MANAGEMENT_DASHBOARD, runDate, amountInCrore: query.get('amountInCrore') !== 'false' }];
         }
         if (path === '/me') {
-            return [200, { firstName: 'Test', lastName: 'User', email: 'test@pfs.local', role: this.role }];
+            return [200, { firstName: 'Test', lastName: 'User', email: 'test@pfs.local', role: this.role,
+                modulePermissions: LOAN_CONTRACT_STAGE_PERMISSIONS }];
+        }
+        if (path === '/covenants/access') {
+            return [200, { canWrite: this.canWrite, user: 'test@pfs.local', role: this.role, writeRoles: WRITE_ROLES }];
+        }
+        if (path === '/covenants/types') {
+            return [200, COVENANT_TYPES];
+        }
+        const valuesUrl = /^\/covenants\/values\/([A-Z0-9_]+)$/.exec(path);
+        if (valuesUrl) {
+            return [200, (COVENANT_VALUES[valuesUrl[1]] ?? []).map(v => ({ domain: valuesUrl[1], ...v }))];
+        }
+        if (path === '/covenants/loan-applications/L1' || path === '/covenants/loans/0000020000231') {
+            const total = this.covenants.reduce((sum, c) => sum + (c.penalChgPct || 0), 0);
+            return [200, { loan: path.startsWith('/covenants/loan-applications') ? { loanApplicationId: 'L1', loanContractId: '0000020000231',
+                enquiryNo: 4118, projectName: 'MEPL', borrowerName: 'Meenakshi Energy Pvt Ltd', borrowerNumber: '0010000105',
+                functionalStatusDescription: 'Disbursement Stage' } : null,
+                header: this.covenantHeader, items: this.covenants, penalChgPctTotal: Math.round(total * 100) / 100 }];
+        }
+        if (path === '/covenants/loan-applications/L404') {
+            return [404, { message: 'Loan application not found.' }];
+        }
+        if (path === '/covenants/loans/0000020000231/from-master-list' && method === 'POST') {
+            const created = (body?.covTypes ?? []).map((code: string, i: number) => {
+                const type = COVENANT_TYPES.find(t => t.covType === code) ?? COVENANT_TYPES[0];
+                return covenantItem('C' + (this.covenants.length + i + 1), String(this.covenants.length + i + 1).padStart(4, '0'), type,
+                    { validFrom: null, validTo: null, nextMonitoringDate: null, penalChgPct: null, longRemarks: null });
+            });
+            this.covenants = [...this.covenants, ...created];
+            return [201, created];
+        }
+        if (path === '/covenants/loans/0000020000231/items' && method === 'POST') {
+            const type = COVENANT_TYPES.find(t => t.covType === body?.covType) ?? COVENANT_TYPES[0];
+            const created = { ...covenantItem('C' + (this.covenants.length + 1), String(this.covenants.length + 1).padStart(4, '0'), type), ...body,
+                covId: 'C' + (this.covenants.length + 1), serialNo: String(this.covenants.length + 1).padStart(4, '0') };
+            this.covenants = [...this.covenants, created];
+            return [201, created];
+        }
+        const itemUrl = /^\/covenants\/items\/([\w-]+)$/.exec(path);
+        if (itemUrl) {
+            const index = this.covenants.findIndex(c => c.covId === itemUrl[1]);
+            if (index < 0) {
+                return [404, { message: 'Covenant not found.' }];
+            }
+            if (method === 'GET') {
+                return [200, this.covenants[index]];
+            }
+            if (method === 'PUT') {
+                this.covenants[index] = { ...this.covenants[index], ...body, covId: itemUrl[1], serialNo: this.covenants[index].serialNo,
+                    changedAt: '2026-12-19T12:00:00' };
+                return [200, this.covenants[index]];
+            }
+            if (method === 'DELETE') {
+                this.covenants.splice(index, 1);
+                return [204, null];
+            }
         }
         if (path === '/collaterals/access') {
             return [200, { canWrite: this.canWrite, userName: 'test@pfs.local', role: this.role, writeRoles: WRITE_ROLES }];

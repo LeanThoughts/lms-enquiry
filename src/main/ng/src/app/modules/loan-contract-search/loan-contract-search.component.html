@@ -1,23 +1,46 @@
 <fd-dynamic-page size="large" [autoResponsive]="true">
-    <fd-dynamic-page-header headingLevel="2" title="Search Loan Contracts" [subtitle]="subtitle" [style.margin-top.rem]="1">
+    <fd-dynamic-page-header headingLevel="2" title="Loan Contracts" [subtitle]="subtitle" [style.margin-top.rem]="1">
         <fd-dynamic-page-global-actions>
-            <fd-toolbar fdType="transparent" [clearBorder]="true">
+            <fd-toolbar fdType="transparent" [clearBorder]="true" [shouldOverflow]="true">
                 <ng-container [fdCompact]="'compact'">
                     @for (stage of visibleStages; track stage.label) {
                         <button fd-button
                             fd-toolbar-item
                             fdCompact
+                            [fdType]="stageButtonType(stage)"
+                            [glyph]="stage.glyph"
                             [label]="stage.label"
-                            [disabled]="selectedEnquiry.selected.length === 0"
+                            [disabled]="!selected"
+                            [title]="stageButtonTitle(stage)"
                             (click)="stage.open()"
                         >
                         </button>
                     }
                 </ng-container>
+                @if (selected) {
+                    <span class="lcs__legend" aria-hidden="true">
+                        <span class="lcs__legend-item lcs__legend-item--done">completed</span>
+                        <span class="lcs__legend-item lcs__legend-item--current">current</span>
+                    </span>
+                }
+                <fd-toolbar-separator></fd-toolbar-separator>
+                <button fd-button fdType="transparent" glyph="refresh" label="Refresh" title="Run the search again"
+                    [disabled]="!list?.hasResults" (click)="list?.refresh()"></button>
             </fd-toolbar>
         </fd-dynamic-page-global-actions>
     </fd-dynamic-page-header>
+
     <fd-dynamic-page-content cdkScrollable>
-        <app-loan-contract-list></app-loan-contract-list>
+        <div class="lcs" [class.lcs--with-detail]="!!selected">
+            <div class="lcs__list">
+                <app-loan-contract-list #list (summaryChange)="onSummaryChange($event)"></app-loan-contract-list>
+            </div>
+            @if (selected) {
+                <div class="lcs__detail">
+                    <app-loan-contract-detail [enquiry]="selected" [stages]="visibleStages" [lookups]="lookups"
+                        (closed)="clearSelection()"></app-loan-contract-detail>
+                </div>
+            }
+        </div>
     </fd-dynamic-page-content>
 </fd-dynamic-page>

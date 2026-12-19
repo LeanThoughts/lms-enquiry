@@ -1,0 +1,103 @@
+.ml {
+    &__sub {
+        margin: 0.25rem 0 0;
+        font-size: 0.8125rem;
+        font-weight: 400;
+        color: var(--sapContent_LabelColor, #6a6d70);
+        max-width: 48rem;
+    }
+
+    &__filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    &__search {
+        flex: 1 1 14rem;
+        min-width: 12rem;
+    }
+
+    &__pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    &__pill {
+        height: 1.5rem;
+        padding: 0 0.625rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--sapButton_BorderColor, #0854a0);
+        background: var(--sapButton_Background, #fff);
+        color: var(--sapButton_TextColor, #0854a0);
+        font: inherit;
+        font-size: 0.75rem;
+        cursor: pointer;
+
+        &.is-on {
+            background: var(--sapButton_Emphasized_Background, #0a6ed1);
+            border-color: var(--sapButton_Emphasized_Background, #0a6ed1);
+            color: #fff;
+        }
+    }
+
+    &__check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        font-size: 0.8125rem;
+
+        input {
+            accent-color: var(--sapSelectedColor, #0a6ed1);
+        }
+    }
+
+    &__table {
+        width: min(52rem, 85vw);
+        max-height: 50vh;
+        overflow: auto;
+        border: 1px solid var(--sapList_BorderColor, #e5e5e5);
+        border-radius: 0.25rem;
+
+        table {
+            width: 100%;
+        }
+
+        tbody tr {
+            cursor: pointer;
+        }
+
+        tr.is-selected td {
+            background: var(--sapList_SelectionBackgroundColor, #e5f0fa);
+        }
+    }
+
+    &__col-check {
+        width: 2rem;
+
+        input {
+            accent-color: var(--sapSelectedColor, #0a6ed1);
+            width: 1rem;
+            height: 1rem;
+            margin: 0;
+        }
+    }
+
+    &__count {
+        margin-right: auto;
+        font-size: 0.8125rem;
+        color: var(--sapContent_LabelColor, #6a6d70);
+    }
+}
+
+.cm-strong {
+    font-weight: 700;
+}
+
+.cm-muted {
+    font-size: 0.8125rem;
+    color: var(--sapContent_LabelColor, #6a6d70);
+}

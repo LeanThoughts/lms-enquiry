@@ -11,6 +11,7 @@ import businessPartnerSearchRoutes from './modules/business-partner-search/busin
 import userManagementRoutes from './modules/user-management/user-management.routes';
 import workflowApproverRoutes from './modules/workflow-approver/workflow-approver.routes';
 import collateralManagementRoutes from './modules/collateral-management/collateral-management.routes';
+import covenantManagementRoutes from './modules/covenant-management/covenant-management.routes';
 import configurationRoutes from './modules/configuration/configuration.routes';
 import outstandingApprovalsRoutes from './modules/outstanding-approvals/outstanding-approvals.routes';
 import sapIntegrationLogRoutes from './modules/sap-integration-log/sap-integration-log.routes';
@@ -41,6 +42,7 @@ export const routes: Routes = [
             ...userManagementRoutes,
             ...workflowApproverRoutes,
             ...collateralManagementRoutes,
+            ...covenantManagementRoutes,
             ...configurationRoutes,
             ...outstandingApprovalsRoutes,
             ...sapIntegrationLogRoutes,

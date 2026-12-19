@@ -168,7 +168,8 @@ export class SideNavigationService {
             'LoanContracts.BmcApproval.Display',
             'LoanContracts.BoardApproval.Display',
             'LoanContracts.Sanction.Display',
-            'LoanContracts.Collaterals.Display'
+            'LoanContracts.Collaterals.Display',
+            'LoanContracts.Covenants.Display'
         ].some(permission => this.authService.hasModulePermission(permission));
     }
 

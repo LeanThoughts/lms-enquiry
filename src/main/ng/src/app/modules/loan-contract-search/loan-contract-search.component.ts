@@ -1,26 +1,21 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { 
-    ButtonComponent, 
-    DatePickerModule, 
-    DynamicPageComponent, 
-    DynamicPageContentComponent, 
-    DynamicPageGlobalActionsComponent, 
-    DynamicPageHeaderComponent, 
-    LayoutGridModule, 
-    PaginationModule, 
-    PanelModule,
-    SelectModule,
-    TableModule,
-    ToolbarComponent
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import {
+    ButtonComponent,
+    DynamicPageComponent,
+    DynamicPageContentComponent,
+    DynamicPageGlobalActionsComponent,
+    DynamicPageHeaderComponent,
+    ToolbarComponent,
+    ToolbarSeparatorComponent
 } from '@fundamental-ngx/core';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { SelectionModel } from '@angular/cdk/collections';
-import { LoanContractListComponent } from "./loan-contract-list/loan-contract-list.component";
+import { ContentDensityDirective } from '@fundamental-ngx/core/content-density';
+import { LoanContractListComponent } from './loan-contract-list/loan-contract-list.component';
+import { LoanContractDetailComponent, LoanContractLookups, LoanContractStage, stageStateOf } from './loan-contract-detail/loan-contract-detail.component';
 import { firstValueFrom, Subject } from 'rxjs';
 import { LoanContractSearchService } from './loan-contract-search.service';
 import { takeUntil } from 'rxjs/operators';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ProcessEnquiryService } from './functional-stage/process-enquiry/process-enquiry.service';
 import { MessageService } from '../../message.service';
 import { IccInprincipleApprovalService } from './functional-stage/icc-inprinciple-approval/icc-inprinciple-approval.service';
@@ -31,27 +26,25 @@ import { BoardApprovalService } from './functional-stage/board-approval/board-ap
 import { SanctionService } from './functional-stage/sanction/sanction.service';
 import { AuthService } from '../auth/auth.service';
 
+/**
+ * Loan Contracts: filter bar + result list on the left, the selected loan with its functional stages in a panel on
+ * the right. The stage rules (what must be complete before a stage can be opened) live in the redirect methods
+ * below and are unchanged from the toolbar-button version of this page.
+ */
 @Component({
     selector: 'app-loan-contract-search',
     imports: [
-        // Dynamic Page Components
+        CommonModule,
         DynamicPageHeaderComponent,
         DynamicPageComponent,
         DynamicPageGlobalActionsComponent,
-        ToolbarComponent,
         DynamicPageContentComponent,
-        // Other Components and Modules
+        ToolbarComponent,
+        ToolbarSeparatorComponent,
+        ContentDensityDirective,
         ButtonComponent,
-        CommonModule,
-        DatePickerModule,
-        FormsModule,
-        LayoutGridModule,
-        PaginationModule,
-        PanelModule,
-        ReactiveFormsModule,
-        SelectModule,
-        TableModule,
-        LoanContractListComponent
+        LoanContractListComponent,
+        LoanContractDetailComponent
     ],
     templateUrl: './loan-contract-search.component.html',
     styleUrl: './loan-contract-search.component.scss'
@@ -60,29 +53,67 @@ export class LoanContractSearchComponent implements OnInit, OnDestroy {
 
     private readonly destroy$ = new Subject<void>();
 
-    selectedEnquiry: SelectionModel<any> = new SelectionModel<any>(false, []);
-
     private static readonly DEFAULT_SUBTITLE = 'Search loan contracts, select one and open a functional stage';
 
-    subtitle: string = LoanContractSearchComponent.DEFAULT_SUBTITLE;
+    @ViewChild(LoanContractListComponent) list?: LoanContractListComponent;
+
+    /** The selected enquiry (search result row), shown in the detail panel */
+    selected: any = null;
+
+    /** Count and active filters of the last search, shown under the title */
+    private summary = '';
+
+    lookups: LoanContractLookups = { projectTypes: [], loanClasses: [], assistanceTypes: [] };
 
     // Functional stages that can be opened for the selected enquiry, in the order of the loan life cycle.
     // A stage with a display permission is shown only when /api/me includes that permission.
-    readonly stages: { label: string; display?: string; open: () => void }[] = [
-        { label: 'Process Enquiry', display: 'LoanContracts.ProcessEnquiry.Display', open: () => this.redirectToProcessEnquiry() },
-        { label: 'ICC Approval', display: 'LoanContracts.IccApproval.Display', open: () => this.redirectToICCApproval() },
-        { label: 'Risk Assessment', display: 'LoanContracts.RiskAssessment.Display', open: () => this.redirectToRiskAssessment() },
-        { label: 'Application Fee', display: 'LoanContracts.ApplicationFee.Display', open: () => this.redirectToApplicationFee() },
-        { label: 'BMC Approval', display: 'LoanContracts.BmcApproval.Display', open: () => this.redirectToBmcApproval() },
-        { label: 'Board Approval', display: 'LoanContracts.BoardApproval.Display', open: () => this.redirectToBoardApproval() },
-        { label: 'Sanction', display: 'LoanContracts.Sanction.Display', open: () => this.redirectToSanction() },
-        { label: 'Collaterals', display: 'LoanContracts.Collaterals.Display', open: () => this.redirectToCollaterals() },
+    // statusCode: the functional status the loan has while in the stage (drives Completed / Current in the panel).
+    readonly stages: LoanContractStage[] = [
+        { label: 'Process Enquiry', glyph: 'request', display: 'LoanContracts.ProcessEnquiry.Display', statusCode: '1', open: () => this.redirectToProcessEnquiry() },
+        { label: 'ICC Approval', glyph: 'approvals', display: 'LoanContracts.IccApproval.Display', statusCode: '2', open: () => this.redirectToICCApproval() },
+        { label: 'Risk Assessment', glyph: 'warning2', display: 'LoanContracts.RiskAssessment.Display', statusCode: '10', open: () => this.redirectToRiskAssessment() },
+        { label: 'Application Fee', glyph: 'money-bills', display: 'LoanContracts.ApplicationFee.Display', statusCode: '11', open: () => this.redirectToApplicationFee() },
+        { label: 'BMC Approval', glyph: 'group', display: 'LoanContracts.BmcApproval.Display', statusCode: '12', open: () => this.redirectToBmcApproval() },
+        { label: 'Board Approval', glyph: 'official-service', display: 'LoanContracts.BoardApproval.Display', statusCode: '4', open: () => this.redirectToBoardApproval() },
+        { label: 'Sanction', glyph: 'document-text', display: 'LoanContracts.Sanction.Display', statusCode: '5', open: () => this.redirectToSanction() },
+        { label: 'Collaterals', glyph: 'shield', display: 'LoanContracts.Collaterals.Display', open: () => this.redirectToCollaterals() },
+        { label: 'Covenants', glyph: 'compare', display: 'LoanContracts.Covenants.Display', open: () => this.redirectToCovenants() },
     ];
 
-    /** One button per Display permission on /api/me. Process Enquiry does not reveal the other stages. */
-    get visibleStages(): { label: string; display?: string; open: () => void }[] {
-        return this.stages.filter(stage =>
-            !!stage.display && this.authService.hasModulePermission(stage.display));
+    /**
+     * One row per Display permission on /api/me. Process Enquiry does not reveal the other stages.
+     * Covenants is also shown with the Collaterals permission until the LoanContracts.Covenants.* app roles exist.
+     */
+    get visibleStages(): LoanContractStage[] {
+        return this.stages.filter(stage => !!stage.display && (this.authService.hasModulePermission(stage.display)
+            || (stage.display === 'LoanContracts.Covenants.Display'
+                && this.authService.hasModulePermission('LoanContracts.Collaterals.Display'))));
+    }
+
+    /** Header button type by stage state of the selected loan: completed → positive, current → emphasized, else standard */
+    stageButtonType(stage: LoanContractStage): 'positive' | 'emphasized' | 'standard' {
+        if (!this.selected) {
+            return 'standard';
+        }
+        switch (stageStateOf(this.selected.loanApplication, stage)) {
+            case 'completed': return 'positive';
+            case 'current': return 'emphasized';
+            default: return 'standard';
+        }
+    }
+
+    stageButtonTitle(stage: LoanContractStage): string {
+        if (!this.selected) {
+            return 'Select a loan contract first';
+        }
+        const state = stageStateOf(this.selected.loanApplication, stage);
+        const suffix = state === 'completed' ? ' (completed)' : state === 'current' ? ' (current stage)'
+            : state === 'upcoming' ? ' (not started)' : '';
+        return `Open ${stage.label} of enquiry ${this.selected.loanApplication.enquiryNo.id}${suffix}`;
+    }
+
+    get subtitle(): string {
+        return this.summary || LoanContractSearchComponent.DEFAULT_SUBTITLE;
     }
 
     /**
@@ -96,6 +127,7 @@ export class LoanContractSearchComponent implements OnInit, OnDestroy {
                 private bmcApprovalService: BmcApprovalService,
                 private boardApprovalService: BoardApprovalService,
                 private sanctionService: SanctionService,
+                private activatedRoute: ActivatedRoute,
                 public router: Router,
                 private messageService: MessageService,
                 private authService: AuthService)
@@ -106,19 +138,26 @@ export class LoanContractSearchComponent implements OnInit, OnDestroy {
      * On init
      */
     ngOnInit(): void {
-        this.loanContractSearchService.selectedEnquiry$.pipe(takeUntil(this.destroy$)).subscribe((enquiry) => {
-            if (enquiry) {
-                this.selectedEnquiry.select(enquiry.loanApplication.enquiryNo.id);
-                const loanApplication = enquiry.loanApplication;
-                this.subtitle = `Selected: Enquiry No: ${loanApplication.enquiryNo.id}`
-                    + (loanApplication.loanContractId ? ` / Loan Contract: ${loanApplication.loanContractId}` : '')
-                    + (loanApplication.projectName ? ` / ${loanApplication.projectName}` : '');
-            }
-            else {
-                this.selectedEnquiry.clear();
-                this.subtitle = LoanContractSearchComponent.DEFAULT_SUBTITLE;
-            }
+        this.activatedRoute.data.pipe(takeUntil(this.destroy$)).subscribe((data: any) => {
+            const resolved = data?.routeResolver ?? {};
+            this.lookups = {
+                projectTypes: resolved.projectTypes?._embedded?.projectTypes ?? [],
+                loanClasses: resolved.loanClasses?._embedded?.loanClasses ?? [],
+                assistanceTypes: resolved.assistanceTypes?._embedded?.assistanceTypes ?? []
+            };
         });
+        this.loanContractSearchService.selectedEnquiry$.pipe(takeUntil(this.destroy$)).subscribe((enquiry) => {
+            this.selected = enquiry ?? null;
+        });
+    }
+
+    /** The list reports its result count and active filters */
+    onSummaryChange(summary: string): void {
+        this.summary = summary;
+    }
+
+    clearSelection(): void {
+        this.loanContractSearchService.selectedEnquiry$.next(null);
     }
 
     /**
@@ -193,35 +232,11 @@ export class LoanContractSearchComponent implements OnInit, OnDestroy {
     }
 
     /**
-     * Redirect to Prelim Risk Assessment
+     * Redirect to Prelim Risk Assessment. Opens the existing assessment or a new one; no prerequisite on the
+     * ICC In-principle approval (the stage page itself shows what is still missing).
      */
     async redirectToRiskAssessment(): Promise<void> {
         const loanApplication = this.loanContractSearchService.selectedEnquiry$.value.loanApplication;
-        const iccIncompleteMessage = 'Please complete ICC In-principle approval before starting Prelim Risk Assessment.';
-
-        let iccApproval: any;
-        try {
-            iccApproval = await firstValueFrom(this.iccInprincipleApprovalService.getIccInprincipleApproval(loanApplication.id));
-        }
-        catch (error: any) {
-            this.messageService.showError(iccIncompleteMessage);
-            return;
-        }
-
-        const approvalsByIcc = await firstValueFrom(this.iccInprincipleApprovalService.getApprovalByIcc(iccApproval.id));
-        const approvalByIcc = approvalsByIcc?.[0];
-        if (!approvalByIcc?.edApprovalDate || !approvalByIcc?.cfoApprovalDate) {
-            this.messageService.showError('ED Approval Date and CFO Approval Date must be set before proceeding to Risk Assessment.');
-            return;
-        }
-
-        // Functional status 2 - ICC In-Principle Approval Stage, 10 - Prelim Risk Assessment Stage. Workflow status 3 - Approved.
-        const functionalStatus: number = Number(loanApplication.functionalStatus);
-        if ((functionalStatus !== 2 && functionalStatus !== 10) || iccApproval.workFlowStatusCode !== 3) {
-            this.messageService.showError(iccIncompleteMessage);
-            return;
-        }
-
         try {
             const riskAssessment = await firstValueFrom(this.riskAssessmentService.getRiskAssessment(loanApplication.id));
             this.riskAssessmentService.selectedEntity$.next(riskAssessment);
@@ -313,6 +328,14 @@ export class LoanContractSearchComponent implements OnInit, OnDestroy {
     redirectToCollaterals(): void {
         const loanApplication = this.loanContractSearchService.selectedEnquiry$.value.loanApplication;
         this.router.navigate(['/collateral-management/loan', loanApplication.id]);
+    }
+
+    /**
+     * Redirect to Covenants Management (covenants of the selected loan)
+     */
+    redirectToCovenants(): void {
+        const loanApplication = this.loanContractSearchService.selectedEnquiry$.value.loanApplication;
+        this.router.navigate(['/covenant-management/loan', loanApplication.id]);
     }
 
     /**

@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { MockApi } from './mock-api';
 
-/** Loan Contracts List: sentence-case column labels, sorting all results by a header click. */
+/** Loan Contracts: filter bar, slim result table with sorting over all results, detail panel with the stages. */
 function loan(id: number, borrower: string | null, cost: number | null, projectType: string) {
     return {
         partner: borrower ? { partyName1: borrower } : null,
@@ -36,34 +36,40 @@ test.describe('Loan Contracts List: sorting', () => {
         await api.install(page);
         await mockLoanContracts(page);
         await page.goto('/loan-contract-search');
-        await page.locator('#partyName').fill('a');
+        await page.locator('#lc-search').fill('a');
         await page.getByRole('button', { name: 'Search', exact: true }).click();
         await expect(page.locator('.lc-results__summary')).toContainText('12 loan contracts found');
 
-        await expect(page.locator('thead th')).toHaveText(['Enquiry', 'Functional status', 'Borrower', 'Project', 'Loan contract',
-            'Project type', 'Loan class', 'Capacity', 'Assistance type', 'Project cost']);
-        const firstEnquiry = page.locator('tbody tr').first().locator('td').first();
+        // slim table: the stage-specific columns moved to the detail panel
+        await expect(page.locator('.lc-results thead th')).toHaveText(['Enquiry', 'Borrower', 'Project', 'Loan contract',
+            'Functional status', 'Capacity', 'Project cost ₹ Cr', 'Open']);
+        const firstEnquiry = page.locator('.lc-results tbody tr').first().locator('td').first();
         await expect(firstEnquiry).toContainText('118');                     // default: newest enquiry first
 
         // project cost ascending over all 12 results (not just the page); the empty cost is last
         const cost = page.locator('th', { hasText: 'Project cost' });
+        const costCell = (row: number) => page.locator('.lc-results tbody tr').nth(row).locator('td').nth(6);
         await cost.getByRole('button').click();
         await expect(cost).toHaveAttribute('aria-sort', 'ascending');
-        await expect(page.locator('tbody tr').first().locator('td').last()).toHaveText('10');
+        await expect(costCell(0)).toHaveText('10');
         await cost.getByRole('button').click();
-        await expect(page.locator('tbody tr').first().locator('td').last()).toHaveText('1200');
+        await expect(costCell(0)).toHaveText('1,200');
 
         // borrower ascending; the result without a borrower goes to the end (page 2)
         await page.locator('th', { hasText: 'Borrower' }).getByRole('button').click();
-        await expect(page.locator('tbody tr').first()).toContainText('Bharat Rail');
-
-        // project type sorts by the description shown, not the code
-        const type = page.locator('th', { hasText: 'Project type' });
-        await type.getByRole('button').click();
-        await expect(page.locator('tbody tr').first()).toContainText('Renewable-Solar');
-        await type.getByRole('button').click();
-        await type.getByRole('button').click();
-        await expect(type).not.toHaveAttribute('aria-sort', /.+/);
+        await expect(page.locator('.lc-results tbody tr').first()).toContainText('Bharat Rail');
+        await page.locator('th', { hasText: 'Borrower' }).getByRole('button').click();
+        await page.locator('th', { hasText: 'Borrower' }).getByRole('button').click();
+        await expect(page.locator('th', { hasText: 'Borrower' })).not.toHaveAttribute('aria-sort', /.+/);
         await expect(firstEnquiry).toContainText('118');
+
+        // selecting a row opens the detail panel with the loan facts and the stages
+        await page.locator('.lc-results tbody tr').first().click();
+        const detail = page.locator('app-loan-contract-detail');
+        await expect(detail).toContainText('Zeta Infra 8');
+        await expect(detail).toContainText('PowerGen-Convl');
+        await expect(detail.getByRole('button', { name: 'Open Process Enquiry' })).toBeVisible();
+        await detail.getByRole('button', { name: 'Close details' }).click();
+        await expect(detail).toHaveCount(0);
     });
 });
