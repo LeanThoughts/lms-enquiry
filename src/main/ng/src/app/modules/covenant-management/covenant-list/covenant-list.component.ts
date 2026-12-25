@@ -31,17 +31,17 @@ import {
     requirementText,
     workflowState
 } from '../covenant.model';
-import { CovenantDetailPanelComponent } from '../covenant-detail-panel/covenant-detail-panel.component';
+import { CovenantDialogComponent, CovenantDialogData, CovenantDialogResult } from '../covenant-dialog/covenant-dialog.component';
 import { MasterListDialogComponent, MasterListDialogData } from '../master-list-dialog/master-list-dialog.component';
 
 /**
- * Covenants of a loan: facts, the covenant table with multi-select and a detail panel beside it where the
- * selected covenant is edited (no modal). Everything is read from and written to SAP.
+ * Covenants of a loan: facts and the covenant table with multi-select; a row opens the covenant dialog for
+ * display / change, Create opens it empty. Everything is read from and written to SAP.
  */
 @Component({
     selector: 'app-covenant-list',
     imports: [CommonModule, ButtonComponent, DynamicPageModule, IconComponent, MessageStripComponent, ObjectStatusComponent,
-        TableModule, ToolbarComponent, ToolbarSeparatorComponent, CovenantDetailPanelComponent],
+        TableModule, ToolbarComponent, ToolbarSeparatorComponent],
     templateUrl: './covenant-list.component.html',
     styleUrls: ['../../collateral-management/collateral-management.scss', './covenant-list.component.scss']
 })
@@ -53,12 +53,10 @@ export class CovenantListComponent implements OnInit, OnDestroy {
     operators: CovenantValue[] = [];
     access: CovenantAccess = { canWrite: false, user: null, role: null, writeRoles: [] };
 
-    /** Covenant open in the detail panel (an item of the page, or a new one) */
+    /** The covenant last opened (its row stays highlighted) */
     selected: CovenantItem | null = null;
     /** covIds ticked for bulk actions */
     checked = new Set<string>();
-    /** Panel widened by the user (⤢); a new covenant or an empty list widens it by itself */
-    panelExpanded = false;
 
     waitMessage = 'Reading covenants from SAP…';
     errorMessage = '';
@@ -138,15 +136,6 @@ export class CovenantListComponent implements OnInit, OnDestroy {
         return (this.page?.penalChgPctTotal ?? 0) <= cap;
     }
 
-    /** The panel gets the wide column: new covenant, empty list, or the user asked for it */
-    get panelWide(): boolean {
-        return !!this.selected && (this.panelExpanded || !this.selected.covId || this.items.length === 0);
-    }
-
-    togglePanelWidth(): void {
-        this.panelExpanded = !this.panelExpanded;
-    }
-
     get allChecked(): boolean {
         return this.items.length > 0 && this.items.every(i => !!i.covId && this.checked.has(i.covId));
     }
@@ -194,8 +183,10 @@ export class CovenantListComponent implements OnInit, OnDestroy {
 
     // ---------------------------------------------------------------- selection
 
+    /** A row: opens the covenant in the dialog */
     select(item: CovenantItem): void {
-        this.selected = this.isSelected(item) ? null : item;
+        this.selected = item;
+        this.openDialog(item);
     }
 
     closePanel(): void {
@@ -225,7 +216,29 @@ export class CovenantListComponent implements OnInit, OnDestroy {
         if (!this.page) {
             return;
         }
-        this.selected = newCovenantItem(this.page.header.bukrs, this.page.header.ranl);
+        this.openDialog(newCovenantItem(this.page.header.bukrs, this.page.header.ranl));
+    }
+
+    /** Display / change / create in the covenant dialog; the list reloads on save or delete */
+    private openDialog(item: CovenantItem): void {
+        if (!this.page) {
+            return;
+        }
+        const data: CovenantDialogData = {
+            item, types: this.types, header: this.page.header, penalTotal: this.page.penalChgPctTotal, canEdit: this.canChange
+        };
+        this.dialogService.open(CovenantDialogComponent, { data, responsivePadding: true, width: '66rem', focusTrapped: true })
+            .afterClosed.pipe(takeUntil(this.destroy$))
+            .subscribe({
+                next: (result: CovenantDialogResult) => {
+                    if (result?.action === 'saved' && result.item) {
+                        this.onSaved(result.item);
+                    } else if (result?.action === 'deleted') {
+                        this.onDeleted();
+                    }
+                },
+                error: () => { /* dismissed */ }
+            });
     }
 
     addFromMasterList(): void {
@@ -249,7 +262,9 @@ export class CovenantListComponent implements OnInit, OnDestroy {
                                 this.messageService.showSuccess(`${created.length} covenant${created.length === 1 ? '' : 's'} added. `
                                     + 'Set the values and the validity of each one.');
                                 this.load();
-                                this.selected = created[0] ?? null;
+                                if (created.length === 1) {
+                                    this.openDialog(created[0]);
+                                }
                             },
                             error: error => this.fail(error, 'The covenants could not be added.')
                         });
@@ -298,7 +313,7 @@ export class CovenantListComponent implements OnInit, OnDestroy {
         this.messageService.showError('Send for Approval is not available yet: the approval workflow for covenants is being set up.');
     }
 
-    /** Panel saved a covenant: reload and keep it open */
+    /** Dialog saved a covenant: reload, keep its row highlighted */
     onSaved(item: CovenantItem): void {
         this.selected = item;
         this.load();

@@ -1,0 +1,18 @@
+.cvg {
+    &__eyebrow {
+        font-size: 0.8125rem;
+        color: var(--sapContent_LabelColor, #6a6d70);
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin-bottom: 0.125rem;
+    }
+
+    &__muted {
+        color: var(--sapContent_LabelColor, #6a6d70);
+    }
+
+    &__body {
+        width: min(64rem, 88vw);
+    }
+}

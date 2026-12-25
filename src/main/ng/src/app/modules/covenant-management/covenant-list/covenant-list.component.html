@@ -120,7 +120,7 @@
                 <button fd-button fdType="emphasized" glyph="refresh" label="Try again" (click)="load()"></button>
             </div>
         } @else if (page) {
-            <div class="cv-layout" [class.cv-layout--with-panel]="!!selected" [class.cv-layout--wide-panel]="panelWide">
+            <div class="cv-layout">
                 <section class="cv-table" aria-label="Covenants of the loan">
                     @if (items.length === 0) {
                         <div class="cm-empty">
@@ -194,12 +194,6 @@
                     }
                 </section>
 
-                @if (selected) {
-                    <app-covenant-detail-panel class="cv-panel" [item]="selected" [types]="types" [canEdit]="canChange"
-                        [header]="page.header" [penalTotal]="page.penalChgPctTotal" [wide]="panelWide"
-                        (widthToggled)="togglePanelWidth()"
-                        (saved)="onSaved($event)" (deleted)="onDeleted()" (closed)="closePanel()"></app-covenant-detail-panel>
-                }
             </div>
         }
     </fd-dynamic-page-content>

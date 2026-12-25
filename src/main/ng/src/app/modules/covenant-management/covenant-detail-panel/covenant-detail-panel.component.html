@@ -1,4 +1,5 @@
-<aside class="cvd" [class.cvd--wide]="wide" aria-label="Covenant details">
+<aside class="cvd" [class.cvd--wide]="wide" [class.cvd--embedded]="embedded" aria-label="Covenant details">
+    @if (!embedded) {
     <header class="cvd__header">
         <div>
             <div class="cvd__eyebrow">
@@ -16,6 +17,7 @@
             <button fd-button fdType="transparent" glyph="decline" aria-label="Close" title="Close" [disabled]="saving" (click)="close()"></button>
         </div>
     </header>
+    }
 
     @if (errorMessage) {
         <fd-message-strip type="error" [dismissible]="true" (onDismiss)="errorMessage = ''" class="cvd__strip">{{ errorMessage }}</fd-message-strip>
@@ -203,6 +205,7 @@
         <button type="submit" class="cvd__hidden-submit" tabindex="-1" aria-hidden="true"></button>
     </form>
 
+    @if (!embedded) {
     <footer class="cvd__footer">
         @if (canEdit && !isNew) {
             <button fd-button fdType="transparent" glyph="delete" label="Delete" class="cvd__delete" [disabled]="saving" (click)="remove()"></button>
@@ -216,4 +219,5 @@
             <button fd-button fdType="transparent" label="Close" (click)="close()"></button>
         }
     </footer>
+    }
 </aside>

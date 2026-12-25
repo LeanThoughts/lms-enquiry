@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { MockApi } from './mock-api';
 
-/** Covenants Management: list with facts, detail panel editing in SAP, master list, read-only for display users. */
+/** Covenants Management: list with facts, covenant dialog editing in SAP, master list, read-only for display users. */
 test.describe('Covenants Management', () => {
 
-    test('shows the covenants of the loan, edits one in the side panel and saves it to SAP', async ({ page }) => {
+    test('shows the covenants of the loan, edits one in the covenant dialog and saves it to SAP', async ({ page }) => {
         const api = new MockApi({ role: 'ZLM023' });
         await api.install(page);
         await page.goto('/covenant-management/loan/L1');
@@ -19,9 +19,9 @@ test.describe('Covenants Management', () => {
         await expect(rows.first()).toContainText('DSCR');
         await expect(rows.first()).toContainText('≥ greater or equal 1.25 %');   // requirement sentence from SAP display values
 
-        // open the rating covenant: rating fields, long text, audit
+        // open the rating covenant in the dialog: rating fields, long text, audit
         await rows.nth(1).click();
-        const panel = page.locator('app-covenant-detail-panel');
+        const panel = page.locator('fd-dialog');
         await expect(panel).toContainText('Downgrade of external credit rating');
         await expect(panel.locator('#cv-rating-to')).toBeVisible();                // operator "Between" → from and to
         await expect(panel.locator('#cv-long')).toHaveValue('Line 1\nLine 2');
@@ -31,6 +31,7 @@ test.describe('Covenants Management', () => {
         await panel.locator('#cv-penal').fill('0.75');
         await panel.locator('#cv-long').fill('Rating to stay investment grade.');
         await panel.getByRole('button', { name: 'Save' }).click();
+        await expect(panel).toHaveCount(0);                                        // dialog closes on save
         await expect(page.locator('.cm-facts')).toContainText('1.25 %');
         const put = api.sent('PUT', /\/covenants\/items\/C2$/);
         expect(put).toHaveLength(1);
@@ -54,8 +55,10 @@ test.describe('Covenants Management', () => {
         await dialog.getByRole('button', { name: 'Add 1 Covenant' }).click();
         await expect(page.locator('.cv-table tbody tr')).toHaveCount(3);
         expect(api.sent('POST', /from-master-list$/)[0].body.covTypes).toEqual(['COV013']);
-        // the new covenant opens in the panel for its values
-        await expect(page.locator('app-covenant-detail-panel')).toContainText('Value of loan amount to a single beneficiary');
+        // a single new covenant opens in the dialog for its values
+        await expect(page.locator('fd-dialog')).toContainText('Value of loan amount to a single beneficiary');
+        await page.locator('fd-dialog').getByRole('button', { name: 'Cancel' }).click();
+        await expect(page.locator('fd-dialog')).toHaveCount(0);
 
         // bulk delete: tick two rows, Delete in the header, confirm
         await page.locator('.cv-table tbody tr').nth(0).locator('input[type=checkbox]').check();
@@ -66,7 +69,7 @@ test.describe('Covenants Management', () => {
         expect(api.sent('DELETE', /\/covenants\/items\//)).toHaveLength(2);
     });
 
-    test('display-only users see no write actions and a read-only panel', async ({ page }) => {
+    test('display-only users see no write actions and a read-only dialog', async ({ page }) => {
         const api = new MockApi({ role: 'ZLM001' });
         await api.install(page);
         await page.goto('/covenant-management/loan/L1');
@@ -74,9 +77,10 @@ test.describe('Covenants Management', () => {
         await expect(page.getByRole('button', { name: 'Create' })).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Add from Master List' })).toHaveCount(0);
         await page.locator('.cv-table tbody tr').first().click();
-        const panel = page.locator('app-covenant-detail-panel');
-        await expect(panel.locator('#cv-penal')).toBeDisabled();
-        await expect(panel.getByRole('button', { name: 'Save' })).toHaveCount(0);
+        const dialog = page.locator('fd-dialog');
+        await expect(dialog).toContainText('display only');
+        await expect(dialog.locator('#cv-penal')).toBeDisabled();
+        await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0);
     });
 
     test('a loan the portal does not know shows the error with a retry', async ({ page }) => {

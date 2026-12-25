@@ -1,0 +1,31 @@
+<fd-dialog>
+    <fd-dialog-header>
+        <div class="cvg__eyebrow">
+            @if (isNew) { New covenant } @else { Covenant {{ data.item.serialNo }} · {{ data.item.covType }} }
+            @if (category) { · <span fd-object-status status="informative" [inverted]="true" [label]="category"></span> }
+            @if (!data.canEdit) { · <span class="cvg__muted">display only</span> }
+        </div>
+        <h1 fd-title class="fd-dialog-header-title">{{ title }}</h1>
+    </fd-dialog-header>
+
+    <fd-dialog-body>
+        <div class="cvg__body">
+            <app-covenant-detail-panel [item]="data.item" [types]="data.types" [header]="data.header" [penalTotal]="data.penalTotal"
+                [canEdit]="data.canEdit" [embedded]="true"
+                (saved)="onSaved($event)" (deleted)="onDeleted($event)" (closed)="onClosed()"></app-covenant-detail-panel>
+        </div>
+    </fd-dialog-body>
+
+    <fd-dialog-footer>
+        @if (data.canEdit && !isNew) {
+            <fd-button-bar fdType="transparent" glyph="delete" label="Delete" [disabled]="saving" (click)="remove()"></fd-button-bar>
+        }
+        @if (data.canEdit) {
+            <fd-button-bar fdType="emphasized" glyph="save" [label]="saving ? 'Saving…' : 'Save'" [disabled]="saving || (!dirty && !isNew)"
+                (click)="save()"></fd-button-bar>
+            <fd-button-bar fdType="transparent" [label]="dirty ? 'Discard' : 'Cancel'" [disabled]="saving" (click)="close()"></fd-button-bar>
+        } @else {
+            <fd-button-bar fdType="transparent" label="Close" (click)="close()"></fd-button-bar>
+        }
+    </fd-dialog-footer>
+</fd-dialog>

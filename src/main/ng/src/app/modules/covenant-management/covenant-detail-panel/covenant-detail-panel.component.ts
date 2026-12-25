@@ -48,6 +48,8 @@ export class CovenantDetailPanelComponent implements OnInit, OnChanges, OnDestro
     @Input() canEdit = false;
     /** Panel shown in the wide column (new covenant, empty list, or ⤢) */
     @Input() wide = false;
+    /** Inside the covenant dialog: the dialog provides header and footer, the panel only the form */
+    @Input() embedded = false;
 
     @Output() widthToggled = new EventEmitter<void>();
     @Output() saved = new EventEmitter<CovenantItem>();
