@@ -12,7 +12,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 @Slf4j
 @Configuration
 @EnableWebSecurity
-@Profile("!oauth & !pfsdevoauth & !localpfsdevoauth")
+@Profile({"!oauth & !pfsdevoauth & !localpfsdevoauth & !prdentra100 & !localpfsdevoauth360" })
 public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 
     private final CorsConfigurationSource corsConfigurationSource;

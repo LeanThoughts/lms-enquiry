@@ -20,7 +20,7 @@ import java.util.Collection;
 @Slf4j
 @Configuration
 @EnableWebSecurity
-@Profile({"oauth", "pfsdevoauth", "localpfsdevoauth"})
+@Profile({"oauth", "pfsdevoauth", "localpfsdevoauth", "prdentra100","localpfsdevoauth360"})
 @RequiredArgsConstructor
 public class OauthWebSecurityConfig extends WebSecurityConfigurerAdapter {
 
